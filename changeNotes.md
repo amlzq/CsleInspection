@@ -1,3 +1,7 @@
+# 0.9.2
+
+- **BUGFIX** stop using an internal IntelliJ Platform API.
+
 # 0.9.1
 
 - **BUGFIX** converting Taiwan or Hong Kong text to Simplified Chinese now also converts regional words (網路 → 网络, 軟體 → 软件) instead of only the characters (网路, 软体), with or without a custom dictionary.
