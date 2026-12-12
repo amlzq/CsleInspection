@@ -92,7 +92,7 @@ class CsleCustomDictionaryDialog @JvmOverloads constructor(
         }
     }
     private val glyphCombo = ComboBox(CsleGlyphs.entries.toTypedArray()).apply {
-        renderer = textListCellRenderer("") { it.label }
+        renderer = textListCellRenderer<CsleGlyphs?> { it?.label ?: "" }
         selectedItem = glyph
     }
     private val searchCards = JPanel(java.awt.CardLayout())

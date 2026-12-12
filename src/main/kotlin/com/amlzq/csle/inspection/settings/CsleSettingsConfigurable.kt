@@ -98,7 +98,9 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
         targetLanguageComboBox = ComboBox(excludedTargets).apply {
             setPrototypeDisplayValue(longestTarget)
             // 未选择时（selectedItem 为 null）显示占位提示
-            renderer = textListCellRenderer(CsleBundle.message("target.language.placeholder")) { it.toString() }
+            renderer = textListCellRenderer<ExcludedTarget?> {
+                it?.toString() ?: CsleBundle.message("target.language.placeholder")
+            }
             selectedItem = null
         }
 
