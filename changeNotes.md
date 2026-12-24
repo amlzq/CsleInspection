@@ -1,3 +1,7 @@
+# Unreleased
+
+- **IMPROVEMENT** Updated the plugin icon for light and dark themes.
+
 # 0.9.2
 
 - **BUGFIX** stop using an internal IntelliJ Platform API.
