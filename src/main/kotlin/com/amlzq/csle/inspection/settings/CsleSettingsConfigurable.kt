@@ -338,9 +338,9 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
         if (overwritten) {
             dictionaryStatusLabel.text = CsleBundle.message("custom.dictionary.overwritten", dictionaryStatusLabel.text)
         }
-        // 清空输入框会让“添加”按钮变为不可用，焦点随之丢失；等焦点稳定后再放回原词输入框，方便连续录入
-        IdeFocusManager.getGlobalInstance().doWhenFocusSettlesDown(
-            { IdeFocusManager.getGlobalInstance().requestFocus(dictionarySourceField, true) },
+        // 清空输入框会让“添加”按钮变为不可用，焦点随之丢失；下一轮事件循环再放回原词输入框，方便连续录入
+        ApplicationManager.getApplication().invokeLater(
+            { if (dictionarySourceField.isShowing) IdeFocusManager.getGlobalInstance().requestFocus(dictionarySourceField, true) },
             ModalityState.stateForComponent(dictionarySourceField),
         )
     }
