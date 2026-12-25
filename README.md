@@ -2,6 +2,8 @@ Language: English | [简体中文](./README.zh-CN.md)
 
 Inspects string literal expressions for Chinese characters and quickly converts them to the wording and characters used in another Chinese-speaking region (Mainland China, Taiwan, Hong Kong), e.g. 程序 ⇄ 程式.
 
+[User Guide](https://csle.zeaon.dev/docs/?p=jbp)
+
 ### Features
 
 - **Inspect as you type**: Chinese characters in string literals (and, optionally, doc comments) are highlighted in the editor, with a quick fix that converts them to the usage you chose. Code | Inspect Code reports them too.
