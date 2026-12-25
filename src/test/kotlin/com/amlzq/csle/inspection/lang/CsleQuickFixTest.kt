@@ -432,4 +432,19 @@ class CsleQuickFixTest : CsleBasePlatformTest() {
             CsleDartInspection()
         )
     }
+
+    fun testYamlValueQuickFix() {
+        fixAndCheckResult("a.yml", "软件: '软件' # 软件", "软件: '軟體' # 软件", CsleYamlInspection())
+    }
+
+    fun testYamlBlockQuickFix() {
+        fixAndCheckResult("a.yaml", "title: |-\n  软件\n  {0}", "title: |-\n  軟體\n  {0}", CsleYamlInspection())
+    }
+
+    fun testPropertiesValueQuickFix() {
+        useUtf8Properties()
+        fixAndCheckResult(
+            "a.properties", "# 软件\n软件 : 软件 {0}\\n", "# 软件\n软件 : 軟體 {0}\\n", CslePropertiesInspection()
+        )
+    }
 }

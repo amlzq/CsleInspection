@@ -400,6 +400,8 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
             ExcludedTarget.CSS -> "excluded.label.part2.css"
             ExcludedTarget.XML -> "excluded.label.part2.xml"
             ExcludedTarget.JSON -> "excluded.label.part2.json"
+            ExcludedTarget.YAML -> "excluded.label.part2.yaml"
+            ExcludedTarget.PROPERTIES -> "excluded.label.part2.properties"
         }
     }
 
@@ -417,6 +419,8 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
             ExcludedTarget.CSS -> state.excludedCss
             ExcludedTarget.XML -> state.excludedXml
             ExcludedTarget.JSON -> state.excludedJson
+            ExcludedTarget.YAML -> state.excludedYaml
+            ExcludedTarget.PROPERTIES -> state.excludedProperties
         }
     }
 
@@ -433,6 +437,8 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
             ExcludedTarget.CSS -> state.excludedCss = list
             ExcludedTarget.XML -> state.excludedXml = list
             ExcludedTarget.JSON -> state.excludedJson = list
+            ExcludedTarget.YAML -> state.excludedYaml = list
+            ExcludedTarget.PROPERTIES -> state.excludedProperties = list
         }
     }
 
@@ -556,8 +562,10 @@ private enum class ExcludedTarget(val labelKey: String) {
     JSON("target.language.json"),
     KOTLIN("target.language.kotlin"),
     PHP("target.language.php"),
+    PROPERTIES("target.language.properties"),
     PYTHON("target.language.python"),
-    XML("target.language.xml");
+    XML("target.language.xml"),
+    YAML("target.language.yaml");
 
     override fun toString(): String = CsleBundle.message(labelKey)
 }

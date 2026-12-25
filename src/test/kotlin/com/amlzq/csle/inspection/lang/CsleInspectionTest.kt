@@ -661,12 +661,15 @@ class CsleInspectionTest : CsleBasePlatformTest() {
     // ---------- 编程语言 x 自然语言矩阵 ----------
 
     fun testLiteralSwitchDisablesAllLanguages() {
+        useUtf8Properties()
         // 字面量总开关对所有语言的检查器都生效
         val snippets = mapOf(
             "a.kt" to "const val S = \"软件\"",
             "A.java" to "public class A { String s = \"软件\"; }",
             "a.js" to "var s = \"软件\";",
             "a.json" to "{\"k\": \"软件\"}",
+            "a.yaml" to "k: 软件",
+            "a.properties" to "k=软件",
             "a.xml" to "<r><s>软件</s></r>",
             "a.html" to "<p>软件</p>",
             "a.css" to ".a::before { content: \"软件\"; }",
@@ -679,6 +682,8 @@ class CsleInspectionTest : CsleBasePlatformTest() {
             "A.java" to CsleJavaInspection(),
             "a.js" to CsleJSInspection(),
             "a.json" to CsleJsonInspection(),
+            "a.yaml" to CsleYamlInspection(),
+            "a.properties" to CslePropertiesInspection(),
             "a.xml" to CsleXMLInspection(),
             "a.html" to CsleHTMLInspection(),
             "a.css" to CsleCSSInspection(),
@@ -695,11 +700,14 @@ class CsleInspectionTest : CsleBasePlatformTest() {
     }
 
     fun testSameNaturalLanguageTextAcrossProgrammingLanguages() {
+        useUtf8Properties()
         val snippets = mapOf(
             "a.kt" to "const val S = \"软件\"",
             "A.java" to "public class A { public static final String S = \"软件\"; }",
             "a.js" to "var s = \"软件\";",
             "a.json" to "{\"k\": \"软件\"}",
+            "a.yaml" to "k: 软件",
+            "a.properties" to "k=软件",
             "a.xml" to "<r><s>软件</s></r>",
             "a.html" to "<p>软件</p>",
             "a.css" to ".a::before { content: \"软件\"; }",
@@ -712,6 +720,8 @@ class CsleInspectionTest : CsleBasePlatformTest() {
             "A.java" to CsleJavaInspection(),
             "a.js" to CsleJSInspection(),
             "a.json" to CsleJsonInspection(),
+            "a.yaml" to CsleYamlInspection(),
+            "a.properties" to CslePropertiesInspection(),
             "a.xml" to CsleXMLInspection(),
             "a.html" to CsleHTMLInspection(),
             "a.css" to CsleCSSInspection(),
@@ -752,5 +762,20 @@ class CsleInspectionTest : CsleBasePlatformTest() {
 
         assertEquals(CsleBundle.message("quickfix.name", CsleGlyphs.TAIWAN.label), quickFixName)
         assertNotEquals(quickFixName, CsleUtils.problemDescription())
+    }
+
+    fun testYamlValuesAndExclusions() {
+        val text = "软件: ok # 软件\napp:\n  title: 软件\n  items: [软件, '软件']\nother:\n  title: 软件"
+        assertEquals(4, inspect("a.yml", text, CsleYamlInspection()).size)
+        CsleSettings.instance.state.excludedYaml = listOf("app.title", "items")
+        assertEquals(1, inspect("a.yml", text, CsleYamlInspection()).size)
+    }
+
+    fun testPropertiesValuesAndExclusions() {
+        useUtf8Properties()
+        val text = "# 软件\n软件=ok\napp.title: 软件\ntitle=软件"
+        assertEquals(2, inspect("a.properties", text, CslePropertiesInspection()).size)
+        CsleSettings.instance.state.excludedProperties = listOf("app.title")
+        assertEquals(1, inspect("a.properties", text, CslePropertiesInspection()).size)
     }
 }

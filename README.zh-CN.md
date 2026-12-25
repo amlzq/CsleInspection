@@ -31,8 +31,12 @@
 - JSON
 - Kotlin
 - PHP
+- Properties
 - Python
 - XML
+- YAML
+
+YAML 和 Properties 只检查值，保留键名和注释。YAML 可按键名（如 `title`）或路径（如 `app.title`）排除，Properties 按完整键名（如 `app.title`）排除。
 
 如果你想更多支持的语言，可以创建 [issue](https://github.com/amlzq/CsleInspection/issues)。
 

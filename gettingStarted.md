@@ -4,7 +4,7 @@ Go to **Settings | Plugins | Marketplace**, search for **Chinese Expression Insp
 
 ### 2. See what it finds
 
-Open any Dart, HTML/CSS, Java, JavaScript/TypeScript, JSON, Kotlin, PHP, Python or XML file. Chinese characters in string literals are highlighted by the inspection.
+Open any Dart, HTML/CSS, Java, JavaScript/TypeScript, JSON, Kotlin, PHP, Properties, Python, XML or YAML file. Chinese characters in string literals are highlighted by the inspection.
 
 ### 3. Convert with a quick fix
 
@@ -17,6 +17,8 @@ Open **Settings | Tools | Chinese Expression Inspection**. Pick the regional Chi
 ### 5. Skip what you don't want checked
 
 In **Excluded items**, pick a language and type the calls, tags or keys to skip, such as `print` or `console.log`, then press **Enter**.
+
+YAML and Properties checks cover values only. To skip a YAML value, enter a key such as `title` or a path such as `app.title`. For Properties, enter the full key, such as `app.title`.
 
 ### 6. Fix the whole project at once
 
@@ -34,7 +36,7 @@ Select a phrase in the editor, right-click, and choose **Add to Custom Dictionar
 
 ### 2. 查看检查结果
 
-打开任意 Dart、HTML/CSS、Java、JavaScript/TypeScript、JSON、Kotlin、PHP、Python 或 XML 文件，字符串字面量里的中文会被高亮。
+打开任意 Dart、HTML/CSS、Java、JavaScript/TypeScript、JSON、Kotlin、PHP、Properties、Python、XML 或 YAML 文件，字符串字面量里的中文会被高亮。
 
 ### 3. 用快速修复转换
 
@@ -47,6 +49,8 @@ Select a phrase in the editor, right-click, and choose **Add to Custom Dictionar
 ### 5. 排除不想检查的位置
 
 在「排除项」中选择语言，输入要跳过的调用、标签或键，例如 `print`、`console.log`，按 **Enter** 添加。
+
+YAML 和 Properties 只检查值，保留键名和注释。YAML 可按键名（如 `title`）或路径（如 `app.title`）排除，Properties 按完整键名（如 `app.title`）排除。
 
 ### 6. 一次修复整个项目
 

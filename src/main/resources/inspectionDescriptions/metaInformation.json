@@ -37,6 +37,14 @@
       "codeQualityCategory": "Sanity"
     },
     {
+      "id": "CsleYaml",
+      "codeQualityCategory": "Sanity"
+    },
+    {
+      "id": "CsleProperties",
+      "codeQualityCategory": "Sanity"
+    },
+    {
       "id": "CsleJSON",
       "codeQualityCategory": "Sanity"
     }

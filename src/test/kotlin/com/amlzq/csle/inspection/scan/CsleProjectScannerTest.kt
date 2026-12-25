@@ -36,4 +36,15 @@ class CsleProjectScannerTest : CsleBasePlatformTest() {
         )
         assertTrue(CsleProjectScanner(project).scan().items.isEmpty())
     }
+
+    fun testConfigValues() {
+        useUtf8Properties()
+        myFixture.addFileToProject("a.yml", "title: 软件\nignore: 软件")
+        myFixture.addFileToProject("a.properties", "title=网络\nignore=软件")
+        CsleSettings.instance.state.excludedYaml = listOf("ignore")
+        CsleSettings.instance.state.excludedProperties = listOf("ignore")
+        val items = CsleProjectScanner(project).scan().items
+        assertEquals(2, items.size)
+        assertEquals(setOf("軟體", "網路"), items.map { it.convertedText }.toSet())
+    }
 }

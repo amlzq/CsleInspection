@@ -12,7 +12,7 @@ Inspects string literal expressions for Chinese characters and quickly converts 
 
 ### Supported languages
 
-Dart, HTML/CSS, Java, JavaScript and TypeScript, JSON, Kotlin, PHP, Python and XML.
+Dart, HTML/CSS, Java, JavaScript and TypeScript, JSON, Kotlin, PHP, Properties, Python, XML and YAML.
 
 Need another language? Open an [issue](https://github.com/amlzq/CsleInspection/issues).
 
@@ -32,6 +32,6 @@ Need another language? Open an [issue](https://github.com/amlzq/CsleInspection/i
 
 ### 支持语言
 
-Dart、HTML/CSS、Java、JavaScript 和 TypeScript、JSON、Kotlin、PHP、Python、XML。
+Dart、HTML/CSS、Java、JavaScript 和 TypeScript、JSON、Kotlin、PHP、Properties、Python、XML、YAML。
 
 需要其他语言？请创建 [issue](https://github.com/amlzq/CsleInspection/issues)。

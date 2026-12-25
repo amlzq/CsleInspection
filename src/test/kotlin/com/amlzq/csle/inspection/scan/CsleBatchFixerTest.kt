@@ -30,6 +30,17 @@ class CsleBatchFixerTest : CsleBasePlatformTest() {
         assertTrue(CsleProjectScanner(project).scan().items.isEmpty())
     }
 
+    fun testConfigValuesAcrossFiles() {
+        useUtf8Properties()
+        val yaml = myFixture.addFileToProject("app.yaml", "软件: [软件, '网络'] # 软件")
+        val properties = myFixture.addFileToProject("app.properties", "软件=软件 {0}\\n\nkey=网络")
+        val result = CsleBatchFixer.apply(project, CsleProjectScanner(project).scan().items)
+        assertEquals(4, result.fixed)
+        assertTrue(result.failed.isEmpty())
+        assertEquals("软件: [軟體, '網路'] # 软件", yaml.text)
+        assertEquals("软件=軟體 {0}\\n\nkey=網路", properties.text)
+    }
+
     fun testOnlyGivenItemsAreConverted() {
         val psi = myFixture.addFileToProject("A.java", source)
         val items = CsleProjectScanner(project).scan().items

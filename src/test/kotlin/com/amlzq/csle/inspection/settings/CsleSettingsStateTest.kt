@@ -88,6 +88,8 @@ class CsleSettingsStateTest : CsleBasePlatformTest() {
         assertEquals(expected, target.excludedCss)
         assertEquals(expected, target.excludedXml)
         assertEquals(expected, target.excludedJson)
+        assertEquals(expected, target.excludedYaml)
+        assertEquals(expected, target.excludedProperties)
         assertEquals("自定义检查项", target.inspect)
         assertEquals("自定义修复项", target.quickFix)
         assertTrue(target.checkLiteralExpression)
@@ -99,12 +101,16 @@ class CsleSettingsStateTest : CsleBasePlatformTest() {
             excluded = listOf("generic")
             excludedKotlin = listOf("println")
             excludedJson = listOf("a.b.c")
+            excludedYaml = listOf("a.b.c")
+            excludedProperties = listOf("a.b.c")
         }
         val target = CsleSettings()
         target.loadState(stored)
 
         assertEquals(listOf("println"), target.excludedKotlin)
         assertEquals(listOf("a.b.c"), target.excludedJson)
+        assertEquals(listOf("a.b.c"), target.excludedYaml)
+        assertEquals(listOf("a.b.c"), target.excludedProperties)
         assertEquals(listOf("generic"), target.excludedJava)
         assertEquals(listOf("generic"), target.excludedHtml)
     }

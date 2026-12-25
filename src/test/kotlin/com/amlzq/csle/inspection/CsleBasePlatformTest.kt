@@ -2,6 +2,8 @@ package com.amlzq.csle.inspection
 
 import com.amlzq.csle.inspection.settings.CsleGlyphs
 import com.amlzq.csle.inspection.settings.CsleSettings
+import com.intellij.openapi.vfs.encoding.EncodingProjectManager
+import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /**
@@ -22,6 +24,14 @@ abstract class CsleBasePlatformTest : BasePlatformTestCase() {
         super.tearDown()
     }
 
+    // 测试项目默认的 Properties 编码无法保存中文，写入前显式使用 UTF-8。
+    protected fun useUtf8Properties() {
+        val manager = EncodingProjectManager.getInstance(project)
+        val previous = manager.getDefaultCharsetForPropertiesFiles(null)
+        manager.setDefaultCharsetForPropertiesFiles(null, Charsets.UTF_8)
+        Disposer.register(testRootDisposable) { manager.setDefaultCharsetForPropertiesFiles(null, previous) }
+    }
+
     private fun restoreDefaultSettings() {
         val state = CsleSettings.instance.state
         state.inspect = CsleGlyphs.SIMPLIFIED.label
@@ -37,6 +47,8 @@ abstract class CsleBasePlatformTest : BasePlatformTestCase() {
         state.excludedCss = emptyList()
         state.excludedXml = emptyList()
         state.excludedJson = emptyList()
+        state.excludedYaml = emptyList()
+        state.excludedProperties = emptyList()
         state.lastExcludedTarget = ""
         state.checkLiteralExpression = true
         state.checkDocComments = false

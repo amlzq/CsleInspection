@@ -31,8 +31,12 @@ Inspects string literal expressions for Chinese characters and quickly converts 
 - JSON
 - Kotlin
 - PHP
+- Properties
 - Python
 - XML
+- YAML
+
+YAML and Properties checks cover values only. To skip a YAML value, enter a key such as `title` or a path such as `app.title`. For Properties, enter the full key, such as `app.title`.
 
 If you want more supported languages, new an [issue](https://github.com/amlzq/CsleInspection/issues).
 

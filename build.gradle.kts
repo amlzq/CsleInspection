@@ -47,6 +47,8 @@ dependencies {
         bundledPlugin("org.jetbrains.kotlin")
         bundledPlugin("JavaScript")
         bundledPlugin("com.intellij.modules.json")
+        bundledPlugin("com.intellij.properties")
+        bundledPlugin("org.jetbrains.plugins.yaml")
         bundledPlugin("com.intellij.modules.xml")
         bundledPlugin("HtmlTools")
         bundledPlugin("com.intellij.css")

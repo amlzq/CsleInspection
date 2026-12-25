@@ -1,0 +1,13 @@
+<!-- Optional Plugin Dependencies. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-dependencies.html#optional-plugin-dependencies -->
+<idea-plugin>
+
+    <resource-bundle>messages.CsleBundle</resource-bundle>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <localInspection
+                key="inspection.display.name"
+                groupKey="group.name.properties"
+                enabledByDefault="true" level="WARNING" language="Properties" shortName="CsleProperties"
+                implementationClass="com.amlzq.csle.inspection.lang.CslePropertiesInspection"/>
+    </extensions>
+</idea-plugin>

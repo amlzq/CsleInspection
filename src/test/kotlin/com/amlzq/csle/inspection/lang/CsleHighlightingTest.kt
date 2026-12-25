@@ -183,4 +183,17 @@ class CsleHighlightingTest : CsleBasePlatformTest() {
         myFixture.configureByText("a.kt", "const val EMPTY = \"no natural language here\"")
         myFixture.checkHighlighting()
     }
+
+    fun testYaml() {
+        myFixture.enableInspections(CsleYamlInspection::class.java)
+        myFixture.configureByText("a.yaml", "title: <warning>软件</warning>")
+        myFixture.checkHighlighting()
+    }
+
+    fun testProperties() {
+        useUtf8Properties()
+        myFixture.enableInspections(CslePropertiesInspection::class.java)
+        myFixture.configureByText("a.properties", "title=<warning>软件</warning>")
+        myFixture.checkHighlighting()
+    }
 }
