@@ -37,6 +37,31 @@ class CsleProjectScannerTest : CsleBasePlatformTest() {
         assertTrue(CsleProjectScanner(project).scan().items.isEmpty())
     }
 
+    fun testMixedProjectScan() {
+        useUtf8Properties()
+        val count = 1000
+        for (i in 0 until count) {
+            // 还原测试项目编码时平台会一次性重新加载全部 Properties 文件。
+            val (extension, text) = when (i % 20) {
+                in 0..5 -> "yaml" to "title: 软件"
+                6 -> "properties" to "title=软件"
+                in 7..12 -> "json" to """{"title":"软件"}"""
+                else -> "xml" to "<title>软件</title>"
+            }
+            myFixture.addFileToProject("sample/$i.$extension", text)
+        }
+        myFixture.addFileToProject("large.yaml", "title: 软件\n#" + "x".repeat(1024 * 1024))
+        repeat(2) { pass ->
+            val start = System.nanoTime()
+            val result = CsleProjectScanner(project).scan()
+            val elapsedMs = (System.nanoTime() - start) / 1_000_000
+            println("Mixed scan ${pass + 1}: ${result.scannedFiles} files in ${elapsedMs} ms")
+            assertEquals(count, result.items.size)
+            assertEquals(count, result.items.map { it.file }.toSet().size)
+            assertEquals(1, result.skippedLargeFiles)
+        }
+    }
+
     fun testConfigValues() {
         useUtf8Properties()
         myFixture.addFileToProject("a.yml", "title: 软件\nignore: 软件")
