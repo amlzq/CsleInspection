@@ -1,0 +1,9 @@
+SIMPLIFIED	TAIWAN	HONGKONG	TRADITIONAL
+软件	軟體	軟件	軟件
+网络	網路	網絡	網絡
+打印机	印表機	打印機	打印機
+服务器	伺服器	服務器	服務器
+软件 %s	軟體 %s	軟件 %s	軟件 %s
+网络 {0}	網路 {0}	網絡 {0}	網絡 {0}
+软件 ${name}	軟體 ${name}	軟件 ${name}	軟件 ${name}
+网络\n软件	網路\n軟體	網絡\n軟件	網絡\n軟件
