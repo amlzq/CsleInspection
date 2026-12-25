@@ -22,7 +22,7 @@ class CsleSettingsStateTest : CsleBasePlatformTest() {
     }
 
     fun testGlyphsForLocale() {
-        fun g(l: String, c: String) = CsleSettings.glyphsForLocale(java.util.Locale(l, c))
+        fun g(l: String, c: String) = CsleSettings.glyphsForLocale(java.util.Locale.of(l, c))
         assertEquals(CsleGlyphs.SIMPLIFIED, g("zh", "CN"))
         assertEquals(CsleGlyphs.SIMPLIFIED, g("zh", "SG"))
         assertEquals(CsleGlyphs.SIMPLIFIED, g("zh", "MY"))

@@ -18,6 +18,13 @@ intellijPlatform {
             untilBuild = provider { null }
         }
     }
+    if (providers.gradleProperty("verifyBuildIde").isPresent) {
+        pluginVerification {
+            ides {
+                local(provider { intellijPlatform.platformPath.toFile() })
+            }
+        }
+    }
     signing {
         certificateChain.set(System.getenv("CERTIFICATE_CHAIN"))
         privateKey.set(System.getenv("PRIVATE_KEY"))

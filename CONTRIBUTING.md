@@ -33,6 +33,11 @@ Run a sandbox IDE with the plugin installed:
 `./gradlew test` runs the platform tests without an IDE instance; `./gradlew verifyPlugin` checks
 the built plugin against the JetBrains plugin verifier.
 
+The Plugin checks workflow runs on pull requests, pushes to `dev` and `main`, and manual runs.
+It runs `./gradlew test buildPlugin` and `./gradlew verifyPlugin -PverifyBuildIde` on JDK 21.
+The flag limits verification to the IDE used for compilation. Omit it for the default verifier targets.
+Test and verification reports are retained for seven days.
+
 Please add or update tests for behavior changes, keep all bundle locale files in sync, and add an
 entry to `changeNotes.md` under `Unreleased` (`**FEATURE**`, `**IMPROVEMENT**` or `**BUGFIX**`).
 
