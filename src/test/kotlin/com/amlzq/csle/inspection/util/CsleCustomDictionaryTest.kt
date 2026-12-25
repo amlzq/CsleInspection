@@ -9,6 +9,13 @@ import org.junit.Assert.assertTrue
 
 class CsleCustomDictionaryTest : CsleBasePlatformTest() {
 
+    fun testSimplifiedPhrasesRespectUserOverrides() {
+        assertEquals(
+            "举杯 干净 饼干 乾隆",
+            CsleCustomDictionary.convert(CsleGlyphs.SIMPLIFIED, "乾杯\t举杯", "乾杯 乾淨 餅乾 乾隆", CsleGlyphs.TAIWAN),
+        )
+    }
+
     fun testParseTabAndOnlyFirstCandidate() {
         val result = CsleCustomDictionary.parse("# c\n\n服务器\t伺服端 备选\n软件\t軟體\n")
         assertEquals("伺服端", result.entries["服务器"])

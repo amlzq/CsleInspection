@@ -52,7 +52,9 @@ object CsleUtils {
         val source = getInspectGlyphs(project)
         CsleCustomDictionary.convert(glyphs, CsleSettings.effective(project).customDictionaryFor(glyphs), text, source)
             ?.let { return it }
-        if (glyphs == CsleGlyphs.SIMPLIFIED) return toSimple(source, text)
+        if (glyphs == CsleGlyphs.SIMPLIFIED) {
+            return toSimple(source, CsleCustomDictionary.normalizeSimplifiedPhrases(text))
+        }
         return toTraditional(glyphs, if (isTraditionalPivot(source, glyphs)) toSimple(source, text) else text)
     }
 

@@ -162,6 +162,17 @@ object CsleCustomDictionary {
         return out.toString()
     }
 
+    // Opencc4j 保留“乾”以兼容乾隆、乾坤。只补充读作 gān 的明确词组。
+    private val simplifiedPhrases = mapOf(
+        "乾杯" to "干杯", "乾燥" to "干燥", "乾淨" to "干净",
+        "乾洗" to "干洗", "餅乾" to "饼干", "乾旱" to "干旱",
+    )
+
+    fun normalizeSimplifiedPhrases(text: String): String {
+        if ('乾' !in text) return text
+        return simplifiedPhrases.entries.fold(text) { result, (key, value) -> result.replace(key, value) }
+    }
+
     @Synchronized
     private fun cachedFor(glyph: CsleGlyphs, source: CsleGlyphs, dictionaryText: String): Cached? {
         // 转繁体时内置词典只由目标决定，源字形不参与，归一化后避免无谓地重建缓存
@@ -171,7 +182,8 @@ object CsleCustomDictionary {
         }
         val parsed = parse(dictionaryText).entries
         if (parsed.isEmpty()) return null
-        val entries = parsed.mapValues { listOf(it.value) }
+        val phrases = if (glyph == CsleGlyphs.SIMPLIFIED) simplifiedPhrases + parsed else parsed
+        val entries = phrases.mapValues { listOf(it.value) }
 
         val builtIn: IDataMap = when (if (glyph == CsleGlyphs.SIMPLIFIED) dictSource else glyph) {
             CsleGlyphs.SIMPLIFIED, CsleGlyphs.TRADITIONAL -> DataMaps.defaults()

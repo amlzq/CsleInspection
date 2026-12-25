@@ -1,5 +1,6 @@
 # Unreleased
 
+- **BUGFIX** Convert 乾杯, 乾燥, 乾淨, 乾洗, 餅乾 and 乾旱 to Simplified Chinese while preserving 乾隆 and 乾坤.
 - **IMPROVEMENT** Updated the plugin icon for light and dark themes.
 
 # 0.9.2
