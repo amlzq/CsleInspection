@@ -59,7 +59,6 @@ class CsleSettings : PersistentStateComponent<CsleSettings> {
     override fun loadState(state: CsleSettings) {
         inspect = state.inspect
         quickFix = state.quickFix
-        excluded = state.excluded
         excludedJs = if (state.excludedJs.isNotEmpty()) state.excludedJs else state.excluded
         excludedJava = if (state.excludedJava.isNotEmpty()) state.excludedJava else state.excluded
         excludedKotlin = if (state.excludedKotlin.isNotEmpty()) state.excludedKotlin else state.excluded
@@ -72,6 +71,8 @@ class CsleSettings : PersistentStateComponent<CsleSettings> {
         excludedJson = if (state.excludedJson.isNotEmpty()) state.excludedJson else state.excluded
         excludedYaml = if (state.excludedYaml.isNotEmpty()) state.excludedYaml else state.excluded
         excludedProperties = if (state.excludedProperties.isNotEmpty()) state.excludedProperties else state.excluded
+        // 旧版通用规则只迁移一次，避免重启或复制方案后已清空的列表被重新填充。
+        excluded = emptyList()
         lastExcludedTarget = state.lastExcludedTarget
         checkLiteralExpression = state.checkLiteralExpression
         checkDocComments = state.checkDocComments

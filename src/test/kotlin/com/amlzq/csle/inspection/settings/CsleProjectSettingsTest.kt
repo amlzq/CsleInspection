@@ -76,6 +76,32 @@ class CsleProjectSettingsTest : CsleBasePlatformTest() {
         myFixture.checkHighlighting()
     }
 
+    fun testLegacyExclusionsMigrateOnlyOnce() {
+        val legacy = CsleProjectSettings().apply {
+            enabled = true
+            scheme.excluded = listOf("legacy")
+            scheme.excludedJson = listOf("app.title")
+            scheme.customDictionaries[CsleGlyphs.TAIWAN.name] = "程序\t程式"
+        }
+        fun reload(settings: CsleProjectSettings): CsleProjectSettings {
+            val xml = XmlSerializer.serialize(settings)
+            return CsleProjectSettings().apply {
+                loadState(XmlSerializer.deserialize(xml, CsleProjectSettings::class.java))
+            }
+        }
+        val migrated = reload(legacy)
+        assertEquals(listOf("legacy"), migrated.scheme.excludedYaml)
+        migrated.scheme.excludedYaml = emptyList()
+        migrated.scheme.excludedProperties = listOf("menu.title")
+        val restored = reload(migrated)
+        assertTrue(restored.enabled)
+        assertTrue(restored.scheme.excludedYaml.isEmpty())
+        assertEquals(listOf("menu.title"), restored.scheme.excludedProperties)
+        assertEquals(listOf("app.title"), restored.scheme.excludedJson)
+        assertEquals(listOf("legacy"), restored.scheme.excludedJava)
+        assertEquals("程序\t程式", restored.scheme.customDictionaryFor(CsleGlyphs.TAIWAN))
+    }
+
     fun testStateRoundTripsThroughXml() {
         val settings = CsleProjectSettings()
         settings.enabled = true
