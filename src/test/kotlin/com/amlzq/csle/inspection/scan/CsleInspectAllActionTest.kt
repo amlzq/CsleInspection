@@ -29,4 +29,16 @@ class CsleInspectAllActionTest : CsleBasePlatformTest() {
         panel.checkAll(false)
         assertTrue(panel.checkedItems().isEmpty())
     }
+
+    fun testResultDirectoryHidesLocalPaths() {
+        val base = "/Users/example/project"
+        assertEquals("src/main", displayDirectory(base, "$base/src/main"))
+        assertEquals("src", displayDirectory("C:/Users/example/project/", "C:/Users/example/project/src"))
+        assertEquals("", displayDirectory(base, base))
+        assertEquals("", displayDirectory(base, "${base}-other/src"))
+        assertEquals("", displayDirectory(base, "$base/../private"))
+        assertEquals("", displayDirectory(null, "$base/src"))
+        assertEquals("", displayDirectory("/", "$base/src"))
+        assertEquals("", displayDirectory(base, null))
+    }
 }

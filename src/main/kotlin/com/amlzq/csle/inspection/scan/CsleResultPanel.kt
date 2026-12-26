@@ -38,7 +38,7 @@ import javax.swing.tree.DefaultTreeModel
  */
 class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
 
-    private class FileNode(val file: VirtualFile, val count: Int)
+    private class FileNode(val file: VirtualFile, val count: Int, val directory: String)
 
     private val statusLabel = JBLabel(CsleBundle.message("scan.hint")).apply {
         border = JBUI.Borders.empty(4, 8)
@@ -95,7 +95,7 @@ class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
         result.items.groupBy { it.file }.entries
             .sortedBy { it.key.path }
             .forEach { (file, items) ->
-                val fileNode = CheckedTreeNode(FileNode(file, items.size))
+                val fileNode = CheckedTreeNode(FileNode(file, items.size, displayDirectory(project.basePath, file.parent?.path)))
                 items.sortedBy { it.startOffset }.forEach { fileNode.add(CheckedTreeNode(it)) }
                 root.add(fileNode)
             }
@@ -203,7 +203,9 @@ class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
                 is FileNode -> {
                     textRenderer.icon = obj.file.fileType.icon
                     textRenderer.append(obj.file.name)
-                    textRenderer.append("  ${obj.file.parent?.path.orEmpty()}", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                    if (obj.directory.isNotEmpty()) {
+                        textRenderer.append("  ${obj.directory}", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                    }
                     textRenderer.append(
                         "  " + CsleBundle.message("scan.file.count", obj.count), SimpleTextAttributes.GRAYED_ATTRIBUTES
                     )
@@ -231,4 +233,13 @@ class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
     private companion object {
         const val MAX_TEXT = 80
     }
+}
+
+/** VFS 路径统一使用斜杠。项目外的文件只显示文件名，避免暴露本机目录。 */
+internal fun displayDirectory(basePath: String?, parentPath: String?): String {
+    if (basePath.isNullOrBlank() || parentPath == null) return ""
+    val base = basePath.trimEnd('/')
+    if (base.isEmpty() || base.endsWith(':') || !parentPath.startsWith("$base/")) return ""
+    val relative = parentPath.substring(base.length + 1)
+    return relative.takeUnless { it.startsWith('/') || ".." in it.split('/') }.orEmpty()
 }

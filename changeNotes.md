@@ -1,5 +1,6 @@
 # Unreleased
 
+- **IMPROVEMENT** Project inspection results show project-relative folders and hide absolute paths, including for files outside the project.
 - **BUGFIX** Clearing a language’s exclusion list after migrating legacy settings now persists across restarts and scheme copies.
 - **FEATURE** Inspect and convert YAML and Properties values in the editor and project scans. Exclude YAML keys or dotted paths and Properties keys.
 - **BUGFIX** Convert 乾杯, 乾燥, 乾淨, 乾洗, 餅乾 and 乾旱 to Simplified Chinese while preserving 乾隆 and 乾坤.
