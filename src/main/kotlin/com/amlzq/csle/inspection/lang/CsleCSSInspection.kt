@@ -1,6 +1,6 @@
 package com.amlzq.csle.inspection.lang
 
-import com.amlzq.csle.inspection.CsleLocalInspectionTool
+import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.util.CsleUtils
@@ -15,7 +15,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiRecursiveElementVisitor
+import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.css.CssDeclaration
 import com.intellij.psi.css.CssString
 import com.intellij.psi.util.PsiTreeUtil
@@ -27,7 +27,7 @@ import org.jetbrains.annotations.NotNull
  * 检查字符串值（如 content、font-family）中的汉字；
  * 排除列表按 CSS 属性名配置，自定义属性可用 -- 前缀。
  */
-class CsleCSSInspection : CsleLocalInspectionTool() {
+class CsleCSSInspection : CsleElementInspection() {
     
     override fun inExcludedCallExpression(element: PsiElement): Boolean {
         val excluded = CsleSettings.effective().excludedCss
@@ -53,10 +53,9 @@ class CsleCSSInspection : CsleLocalInspectionTool() {
 
     private fun normalizeCssPropertyName(name: String): String = name.trim().lowercase()
 
-    @NotNull
-    override fun doCheckFile(
-        @NotNull file: PsiFile, @NotNull manager: InspectionManager, isOnTheFly: Boolean
-    ): @NotNull Array<ProblemDescriptor>? {
+    override fun createVisitor(
+        file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean, report: (ProblemDescriptor) -> Unit,
+    ): PsiElementVisitor? {
 
         val languageId = file.language.id.lowercase()
         if (languageId != "css" && languageId != "scss" && languageId != "less") {
@@ -70,20 +69,14 @@ class CsleCSSInspection : CsleLocalInspectionTool() {
         val project: Project = file.project
         if (!ProjectRootManager.getInstance(project).fileIndex.isInContent(virtualFile)) return null
 
-        val problems: MutableList<ProblemDescriptor> = ArrayList()
-
         if (!CsleSettings.effective().checkLiteralExpression) return null
 
-        // 遍历文件中的所有 PSI 元素
-        file.accept(object : PsiRecursiveElementVisitor() {
+        return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
-                super.visitElement(element)
-
                 if (element !is CssString) return
-                checkString(element, manager, isOnTheFly)?.let(problems::add)
+                checkString(element, manager, isOnTheFly)?.let(report)
             }
-        })
-        return problems.toTypedArray<ProblemDescriptor>()
+        }
     }
 
     /**
@@ -101,10 +94,7 @@ class CsleCSSInspection : CsleLocalInspectionTool() {
         if (inExcludedCallExpression(element)) return null
 
         val text = element.text
-        if (!containsChinese(text)) {
-            debugPrintln("containsChinese=false")
-            return null
-        }
+        if (isAscii(text)) return null
 
         debugPrintln("visit CSS text=$text")
 
@@ -113,7 +103,7 @@ class CsleCSSInspection : CsleLocalInspectionTool() {
         // 清理符号
         val cleanText = cleanPattern.matcher(innerText).replaceAll("")
         if (!containsChinese(cleanText)) {
-            debugPrintln("containsChinese again=false")
+            debugPrintln("containsChinese=false")
             return null
         }
 
@@ -138,6 +128,8 @@ class CsleCSSInspection : CsleLocalInspectionTool() {
 }
 
 class CssStringQuickFix : CsleLocalQuickFix() {
+    override val supportsRangeReplacement = true
+
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
         val element = descriptor.psiElement as? CssString ?: return
         val text = element.text

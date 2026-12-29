@@ -105,6 +105,7 @@ class CsleSettings : PersistentStateComponent<CsleSettings> {
 
         /** 项目已启用项目方案时返回项目级设置，否则返回应用级设置；默认按当前检查所属的项目判断。 */
         fun effective(project: com.intellij.openapi.project.Project? = CsleContext.project()): CsleSettings {
+            CsleContext.settingsFor(project)?.let { return it }
             if (project == null || project.isDisposed || project.isDefault) return instance
             val projectSettings = project.service<CsleProjectSettings>()
             return if (projectSettings.enabled) projectSettings.scheme else instance

@@ -1,6 +1,7 @@
 package com.amlzq.csle.inspection.scan
 
 import com.intellij.codeInspection.ProblemDescriptor
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.vfs.VirtualFile
 
 /**
@@ -28,4 +29,14 @@ class ScanResult(
     val scannedFiles: Int,
     val skippedLargeFiles: Int,
     val skippedLanguages: List<String>,
-)
+    val reusedFiles: Int = 0,
+) {
+    /** 在扫描线程上准备展示顺序，保留原始 items 顺序供批量修复使用。 */
+    internal val groups = items.groupBy {
+        ProgressManager.checkCanceled()
+        it.file
+    }.entries.sortedBy { it.key.path }.map { (file, matches) ->
+        ProgressManager.checkCanceled()
+        file to matches.sortedBy { it.startOffset }
+    }
+}

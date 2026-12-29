@@ -2,6 +2,10 @@ package com.amlzq.csle.inspection.scan
 
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.util.CsleBundle
+import com.amlzq.csle.inspection.util.CsleUtils
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.CommandProcessor
@@ -37,7 +41,13 @@ object CsleBatchFixer {
                     failed.addAll(fileItems)
                     continue
                 }
-                for (item in fileItems.sortedByDescending { it.startOffset }) {
+                val sorted = fileItems.sortedByDescending { it.startOffset }
+                if (sorted.size > 1 && replaceRanges(project, sorted)) {
+                    fixed += sorted.size
+                    fixedFiles.add(file)
+                    continue
+                }
+                for (item in sorted) {
                     if (applyOne(project, item)) {
                         fixed++
                         fixedFiles.add(file)
@@ -51,6 +61,39 @@ object CsleBatchFixer {
         return BatchFixResult(fixed, fixedFiles.size, failed)
     }
 
+    /** 所有范围在写入前一次性校验；重叠、过期或混合类型退回逐项修复。 */
+    private fun replaceRanges(project: Project, items: List<ScanResultItem>): Boolean {
+        val file = items.first().file
+        if (!file.isValid) return false
+        val document = FileDocumentManager.getInstance().getDocument(file) ?: return false
+        val manager = PsiDocumentManager.getInstance(project)
+        if (!manager.isCommitted(document) || !document.isWritable) return false
+        var limit = document.textLength
+        for (item in items) {
+            val descriptor = item.descriptor
+            val fix = descriptor.fixes?.filterIsInstance<CsleLocalQuickFix>()?.firstOrNull() ?: return false
+            if (!fix.supportsRangeReplacement) return false
+            val element = descriptor.psiElement ?: return false
+            if (!element.isValid || element.containingFile.virtualFile != file) return false
+            val range = element.textRange
+            if (range.startOffset != item.startOffset || range.endOffset > limit ||
+                range.length != item.originalText.length || element.text != item.originalText ||
+                document.getText(range) != item.originalText || document.getRangeGuard(range.startOffset, range.endOffset) != null ||
+                CsleUtils.getConvertedText(item.originalText, project) != item.convertedText) return false
+            limit = range.startOffset
+        }
+        ApplicationManager.getApplication().runWriteAction {
+            try {
+                for (item in items) {
+                    document.replaceString(item.startOffset, item.startOffset + item.originalText.length, item.convertedText)
+                }
+            } finally {
+                manager.commitDocument(document)
+            }
+        }
+        return true
+    }
+
     private fun applyOne(project: Project, item: ScanResultItem): Boolean {
         val descriptor = item.descriptor
         val element = descriptor.psiElement ?: return false
@@ -61,6 +104,8 @@ object CsleBatchFixer {
         return try {
             fix.applyFix(project, descriptor)
             true
+        } catch (e: ProcessCanceledException) {
+            throw e
         } catch (e: Exception) {
             false
         }

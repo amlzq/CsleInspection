@@ -18,8 +18,8 @@ Inspects string literal expressions for Chinese characters and quickly converts 
 - **Regional settings**: The source and target variants default to the IDE language and can be set independently, even to the same variant.
 - **Exclusion rules**: Exclude specific calls, tags, properties, and keys by language.
 - **Custom dictionary**: Import and export mappings for each target variant to override built-in conversions.
-- **Batch checks**: Scan the project, apply selected changes together, and undo the entire batch in one step.
-- **Automatic checks**: Optionally scan in the background after the project opens and indexing finishes (off by default).
+- **Batch checks**: Scan the project, apply selected changes together, and undo the entire batch in one step. Repeat scans can reuse unchanged results. For more than 500 matches, expand a file to load its matches.
+- **Automatic checks**: Optionally scan in the background five seconds after indexing finishes on project open (off by default).
 - **Settings**: Keep separate settings for each project or share them across projects.
 
 ### Supported languages

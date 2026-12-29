@@ -1,11 +1,14 @@
 package com.amlzq.csle.inspection.util
 
 import com.amlzq.csle.inspection.settings.CsleGlyphs
+import com.intellij.openapi.progress.ProgressManager
 import com.github.houbb.opencc4j.core.impl.ZhConvertBootstrap
 import com.github.houbb.opencc4j.support.datamap.IDataMap
 import com.github.houbb.opencc4j.support.datamap.impl.AbstractDataMap
 import com.github.houbb.opencc4j.support.datamap.impl.DataMaps
 import com.github.houbb.opencc4j.support.segment.Segment
+
+private val whitespace = Regex("\\s+")
 
 /**
  * 用户自定义词典，沿用 OpenCC 词典文件的格式：
@@ -53,11 +56,12 @@ object CsleCustomDictionary {
         val errors = mutableListOf<ParseError>()
         var duplicates = 0
         text.lineSequence().forEachIndexed { index, raw ->
+            if (index % 256 == 0) ProgressManager.checkCanceled()
             val line = raw.trim('\uFEFF', '\r')
             if (line.isBlank() || line.trimStart().startsWith("#")) return@forEachIndexed
             val (key, rest) = splitKeyAndValues(line.trim())
             // OpenCC 词典的多个候选词用空格分隔，这里只取第一个
-            val value = rest.split(Regex("\\s+")).firstOrNull { it.isNotEmpty() }
+            val value = rest.split(whitespace).firstOrNull { it.isNotEmpty() }
             if (key.isEmpty() || value == null) {
                 errors += ParseError(index + 1, raw)
             } else {
@@ -116,12 +120,7 @@ object CsleCustomDictionary {
         return format(entries) to overwritten
     }
 
-    private class Key(val glyph: CsleGlyphs, val source: CsleGlyphs, val text: String)
-
-    private class Cached(val key: Key, val bootstrap: ZhConvertBootstrap, val userWords: LongestMatchSegment)
-
-    @Volatile
-    private var cached: Cached? = null
+    private class Converter(val bootstrap: ZhConvertBootstrap, val userWords: LongestMatchSegment)
 
     /**
      * 用户词典 + 内置词典转换文本。词典为空或没有有效词条时返回 null，由调用方使用内置转换器。
@@ -134,9 +133,9 @@ object CsleCustomDictionary {
         dictionaryText: String,
         text: String,
         source: CsleGlyphs = CsleGlyphs.SIMPLIFIED,
-    ): String? {
-        if (dictionaryText.isBlank()) return null
-        val c = cachedFor(glyph, source, dictionaryText) ?: return null
+    ): String? = compile(glyph, source, dictionaryText)?.invoke(text)
+
+    private fun convert(c: Converter, glyph: CsleGlyphs, source: CsleGlyphs, text: String): String {
         if (glyph == CsleGlyphs.SIMPLIFIED) return c.bootstrap.toSimple(text)
         if (!CsleUtils.isTraditionalPivot(source, glyph)) return c.bootstrap.toTraditional(text)
 
@@ -173,19 +172,15 @@ object CsleCustomDictionary {
         return simplifiedPhrases.entries.fold(text) { result, (key, value) -> result.replace(key, value) }
     }
 
-    @Synchronized
-    private fun cachedFor(glyph: CsleGlyphs, source: CsleGlyphs, dictionaryText: String): Cached? {
-        // 转繁体时内置词典只由目标决定，源字形不参与，归一化后避免无谓地重建缓存
-        val dictSource = if (glyph == CsleGlyphs.SIMPLIFIED) source else CsleGlyphs.SIMPLIFIED
-        cached?.let {
-            if (it.key.glyph == glyph && it.key.source == dictSource && it.key.text == dictionaryText) return it
-        }
+    /** 每组配置只构建一次，包括空词典和没有有效条目的词典。 */
+    internal fun compile(glyph: CsleGlyphs, source: CsleGlyphs, dictionaryText: String): ((String) -> String)? {
+        if (dictionaryText.isBlank()) return null
         val parsed = parse(dictionaryText).entries
         if (parsed.isEmpty()) return null
         val phrases = if (glyph == CsleGlyphs.SIMPLIFIED) simplifiedPhrases + parsed else parsed
         val entries = phrases.mapValues { listOf(it.value) }
 
-        val builtIn: IDataMap = when (if (glyph == CsleGlyphs.SIMPLIFIED) dictSource else glyph) {
+        val builtIn: IDataMap = when (if (glyph == CsleGlyphs.SIMPLIFIED) source else glyph) {
             CsleGlyphs.SIMPLIFIED, CsleGlyphs.TRADITIONAL -> DataMaps.defaults()
             CsleGlyphs.TAIWAN -> DataMaps.taiwan()
             CsleGlyphs.HONGKONG -> DataMaps.hongKong()
@@ -203,8 +198,8 @@ object CsleCustomDictionary {
             .segment(LongestMatchSegment(merged.stPhrase().keys + merged.tsPhrase().keys))
             .dataMap(merged)
             .init()
-        return Cached(Key(glyph, dictSource, dictionaryText), bootstrap, LongestMatchSegment(parsed.keys, parsed))
-            .also { cached = it }
+        val converter = Converter(bootstrap, LongestMatchSegment(parsed.keys, parsed))
+        return { text -> convert(converter, glyph, source, text) }
     }
 
     /**
@@ -226,6 +221,7 @@ object CsleCustomDictionary {
             val result = ArrayList<String>()
             var i = 0
             while (i < original.length) {
+                if (result.size % 256 == 0) ProgressManager.checkCanceled()
                 var end = minOf(original.length, i + maxLength)
                 while (end > i + 1 && original.substring(i, end) !in words) end--
                 result += original.substring(i, end)

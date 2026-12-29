@@ -2,6 +2,10 @@ package com.amlzq.csle.inspection.lang
 
 import com.amlzq.csle.inspection.CsleBasePlatformTest
 import com.amlzq.csle.inspection.settings.CsleSettings
+import com.intellij.codeInspection.InspectionManager
+import com.intellij.codeInspection.ProblemsHolder
+import com.intellij.psi.PsiLiteralExpression
+import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.LightProjectDescriptor
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase
 
@@ -15,6 +19,17 @@ class CsleJavaHighlightingTest : CsleBasePlatformTest() {
 
     override fun getProjectDescriptor(): LightProjectDescriptor =
         LightJavaCodeInsightFixtureTestCase.JAVA_21
+
+    fun testVisitorChecksOnlyDispatchedLiteral() {
+        val file = myFixture.configureByText("A.java", """class A { String a = "软件", b = "网络"; }""")
+        val holder = ProblemsHolder(InspectionManager.getInstance(project), file, true)
+        val visitor = CsleJavaInspection().buildVisitor(holder, true)
+        file.accept(visitor)
+        assertFalse(holder.hasResults())
+        val literal = PsiTreeUtil.findChildOfType(file, PsiLiteralExpression::class.java)!!
+        literal.accept(visitor)
+        assertEquals(literal, holder.results.single().psiElement)
+    }
 
     fun testLiteralExpression() {
         myFixture.enableInspections(CsleJavaInspection::class.java)

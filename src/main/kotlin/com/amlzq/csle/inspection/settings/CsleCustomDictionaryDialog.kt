@@ -14,6 +14,7 @@ import com.intellij.ui.SearchTextField
 import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import com.intellij.ui.components.JBLabel
 import javax.swing.RowFilter
+import javax.swing.Timer
 import javax.swing.event.DocumentEvent
 import javax.swing.table.TableRowSorter
 import com.intellij.ui.DocumentAdapter
@@ -99,6 +100,20 @@ class CsleCustomDictionaryDialog @JvmOverloads constructor(
     private val searchField = SearchTextField(false).apply {
         textEditor.emptyText.text = CsleBundle.message("custom.dictionary.search")
     }
+    private val searchTimer = Timer(250) { applySearch() }.apply { isRepeats = false }
+
+    private fun applySearch() {
+        val next = searchField.text.trim()
+        if (query == next) return
+        query = next
+        sorter.allRowsChanged()
+    }
+
+    override fun dispose() {
+        searchTimer.stop()
+        super.dispose()
+    }
+
     internal val table: JTable = object : JBTable(model) {
         private val addRowRenderer = object : DefaultTableCellRenderer() {
             override fun getTableCellRendererComponent(
@@ -138,8 +153,12 @@ class CsleCustomDictionaryDialog @JvmOverloads constructor(
         searchField.addDocumentListener(object : DocumentAdapter() {
             override fun textChanged(e: DocumentEvent) {
                 table.cellEditor?.stopCellEditing()
-                query = searchField.text.trim()
-                sorter.allRowsChanged()
+                if (searchField.text.isEmpty()) {
+                    searchTimer.stop()
+                    applySearch()
+                } else {
+                    searchTimer.restart()
+                }
             }
         })
         configureTable()

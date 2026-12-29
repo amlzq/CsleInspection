@@ -7,6 +7,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
+import com.intellij.psi.PsiDocumentManager
 
 /** 在后台扫描整个项目，完成后在 Tool Window 展示结果。菜单动作、Rescan 和批量接受后的重扫都走这里。 */
 object CsleScanRunner {
@@ -30,7 +31,7 @@ object CsleScanRunner {
             if (isRunning(project)) return false
             project.putUserData(RUNNING, true)
         }
-        ProgressManager.getInstance().run(object :
+        val task = object :
             Task.Backgroundable(project, CsleBundle.message("scan.progress.title"), true) {
             private var result: ScanResult? = null
 
@@ -57,7 +58,11 @@ object CsleScanRunner {
                 LOG.info("scan result delivered")
                 result?.let { onResult(it, notice) }
             }
-        })
+        }
+        // 等待编辑器将未保存的内容同步到 PSI，无需强制提交全部文档。
+        PsiDocumentManager.getInstance(project).performWhenAllCommitted {
+            if (!project.isDisposed) ProgressManager.getInstance().run(task)
+        }
         return true
     }
 }

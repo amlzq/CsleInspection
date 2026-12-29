@@ -22,6 +22,16 @@ class CsleRescanFlowTest : CsleBasePlatformTest() {
         return got
     }
 
+    fun testLargeBackgroundScanPreservesOrderAndReuse() {
+        repeat(300) { myFixture.addFileToProject("bulk/$it.json", """["软件", "网络"]""") }
+        val first = scanInBackground(null)!!.first
+        assertEquals(600, first.items.size)
+        assertEquals(300, first.groups.size)
+        val second = scanInBackground(null)!!.first
+        assertEquals(300, second.reusedFiles)
+        assertEquals(first.items, second.items)
+    }
+
     fun testRescanAfterAcceptDeliversResult() {
         myFixture.addFileToProject("A.java", "public class A { String a = \"软件\"; }")
 

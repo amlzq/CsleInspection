@@ -124,13 +124,14 @@ abstract class CsleMarkupInspection : CsleLocalInspectionTool() {
         // 没装 JavaScript / CSS 插件时没有对应的实现，内嵌内容只是普通文本
         val embeddedInspectors = if (isHtml) CsleEmbeddedInspector.EP_NAME.extensionList else emptyList()
 
+        val settings = CsleSettings.effective()
         file.accept(object : PsiRecursiveElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
                 // 内嵌脚本（JS / JSX）与样式表（CSS）交给对应语言的逻辑处理；
                 // 不再向下遍历，避免脚本内的 JSX 属性被当成 HTML 属性检查。
                 // 内联 style 属性由下面的属性值检查处理，实现类会跳过它
                 embeddedInspectors.firstOrNull { it.accepts(element) }?.let { inspector ->
-                    if (CsleSettings.effective().checkLiteralExpression) {
+                    if (settings.checkLiteralExpression) {
                         inspector.collectProblems(element, manager, isOnTheFly, problems)
                     }
                     return
@@ -138,7 +139,7 @@ abstract class CsleMarkupInspection : CsleLocalInspectionTool() {
 
                 super.visitElement(element)
 
-                if (!CsleSettings.effective().checkLiteralExpression) return
+                if (!settings.checkLiteralExpression) return
 
                 when (element) {
                     is XmlAttributeValue -> {
@@ -189,7 +190,7 @@ abstract class CsleMarkupInspection : CsleLocalInspectionTool() {
     }
 
     private fun hasConvertibleChinese(original: String): Boolean {
-        if (!containsChinese(original)) return false
+        if (isAscii(original)) return false
         val cleaned = cleanPattern.matcher(original).replaceAll("")
         if (!containsChinese(cleaned)) return false
 

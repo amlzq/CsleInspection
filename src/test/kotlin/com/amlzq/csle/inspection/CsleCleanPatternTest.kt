@@ -23,6 +23,12 @@ class CsleCleanPatternTest {
         ): Array<ProblemDescriptor>? = null
     }
 
+    @Test
+    fun asciiSkipsPlatformSettingsAndConverter() {
+        assertFalse(inspection.containsChinese(""))
+        assertFalse(inspection.containsChinese((0..127).map { it.toChar() }.joinToString("")))
+    }
+
     private fun clean(text: String): String =
         inspection.cleanPattern.matcher(text).replaceAll("")
 

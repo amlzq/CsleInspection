@@ -1,6 +1,6 @@
 package com.amlzq.csle.inspection.lang
 
-import com.amlzq.csle.inspection.CsleLocalInspectionTool
+import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.util.CsleUtils
@@ -15,7 +15,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiRecursiveElementVisitor
+import com.intellij.psi.PsiElementVisitor
 import com.jetbrains.python.psi.*
 import org.jetbrains.annotations.NotNull
 
@@ -28,7 +28,7 @@ import org.jetbrains.annotations.NotNull
  * 三引号 `"""..."""` 或 `'''...'''`）在 PSI 里就是 [PyStringLiteralExpression]，
  * 因此它由“字符串字面量”开关控制，不受“文档注释”开关影响。
  */
-class CslePythonInspection : CsleLocalInspectionTool() {
+class CslePythonInspection : CsleElementInspection() {
     /**
      * 检查字符串是否在用户设置的排除方法中，比如：print
      */
@@ -49,12 +49,10 @@ class CslePythonInspection : CsleLocalInspectionTool() {
         return false
     }
 
-    @NotNull
-    override fun doCheckFile(
-        @NotNull file: PsiFile, @NotNull manager: InspectionManager, isOnTheFly: Boolean
-    ): @NotNull Array<ProblemDescriptor>? {
+    override fun createVisitor(
+        file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean, report: (ProblemDescriptor) -> Unit,
+    ): PsiElementVisitor? {
         debugPrintln("checkFile")
-
 
         // 判断是否为 Python 文件
         if (file !is PyFile) {
@@ -68,16 +66,12 @@ class CslePythonInspection : CsleLocalInspectionTool() {
         val project: Project = file.project
         if (!ProjectRootManager.getInstance(project).fileIndex.isInContent(virtualFile)) return null
 
-        val problems: MutableList<ProblemDescriptor> = ArrayList()
-
-        // 遍历文件中的所有 PSI 元素
-        file.accept(object : PsiRecursiveElementVisitor() {
+        val settings = CsleSettings.effective()
+        return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
-                super.visitElement(element)
-
                 debugPrintln("text=${element.text}")
 
-                if (!CsleSettings.effective().checkLiteralExpression) return
+                if (!settings.checkLiteralExpression) return
 
                 // 检查是否是 Python 字符串字面量表达式
                 if (element !is PyStringLiteralExpression) {
@@ -91,10 +85,7 @@ class CslePythonInspection : CsleLocalInspectionTool() {
                 }
 
                 var text: String = element.text
-                if (!containsChinese(text)) {
-                    debugPrintln("containsChinese=false")
-                    return
-                }
+                if (isAscii(text)) return
                 debugPrintln("visit text=$text")
 
                 // 去掉引号，获取实际内容
@@ -105,7 +96,7 @@ class CslePythonInspection : CsleLocalInspectionTool() {
                 // 去掉字母数字空格符号
                 text = cleanPattern.matcher(text).replaceAll("")
                 if (!containsChinese(text)) {
-                    debugPrintln("containsChinese again=false")
+                    debugPrintln("containsChinese=false")
                     return
                 }
 
@@ -117,7 +108,7 @@ class CslePythonInspection : CsleLocalInspectionTool() {
                 }
 
                 // 创建问题描述，显示黄色波浪线
-                problems.add(
+                report(
                     manager.createCsleDescriptor(
                         element,
                          CsleUtils.problemDescription(),
@@ -127,12 +118,13 @@ class CslePythonInspection : CsleLocalInspectionTool() {
                     )
                 )
             }
-        })
-        return problems.toTypedArray<ProblemDescriptor>()
+        }
     }
 }
 
 class PythonLiteralExpressionQuickFix : CsleLocalQuickFix() {
+    override val supportsRangeReplacement = true
+
 
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
         val element = descriptor.psiElement as? PyStringLiteralExpression ?: return

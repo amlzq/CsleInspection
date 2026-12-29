@@ -1,5 +1,11 @@
 # Unreleased
 
+- **IMPROVEMENT** Warm up built-in conversion in the background and limit large cold scans to two workers. Reordering exclusion rules or editing an inactive dictionary no longer invalidates the scan cache.
+
+- **IMPROVEMENT** Let the editor schedule element checks for source and configuration files. Repeat scans reuse unchanged results. Large result trees load matches when expanded, and compatible batch edits commit once per file.
+- **IMPROVEMENT** Reuse short conversions and custom dictionaries per project. Project scans skip unsupported files, respond to cancellation during traversal and prepare sorted results in the background. The panel tracks checked matches incrementally.
+- **IMPROVEMENT** Reduced repeated text checks and progress updates. Automatic scans wait five seconds after indexing. Scans with more than 500 matches open with file groups collapsed. Dictionary search waits until typing pauses.
+- **BUGFIX** Prevented inspections from looping on incomplete Java and Kotlin calls.
 - **IMPROVEMENT** Project inspection results show project-relative folders and hide absolute paths, including for files outside the project.
 - **BUGFIX** Clearing a language’s exclusion list after migrating legacy settings now persists across restarts and scheme copies.
 - **FEATURE** Inspect and convert YAML and Properties values in the editor and project scans. Exclude YAML keys or dotted paths and Properties keys.

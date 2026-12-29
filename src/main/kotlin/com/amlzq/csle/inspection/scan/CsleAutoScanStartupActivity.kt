@@ -9,22 +9,35 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
+import com.intellij.openapi.application.smartReadAction
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.amlzq.csle.inspection.util.CsleUtils
 
 /** 项目打开并完成索引后，按设置自动扫描一次；有结果时只弹通知，不展开 Tool Window。 */
 class CsleAutoScanStartupActivity : ProjectActivity {
 
     override suspend fun execute(project: Project) {
         val app = ApplicationManager.getApplication()
-        if (!shouldAutoScan(
-                enabled = CsleSettings.effective(project).autoScanOnOpen,
-                isDefaultProject = project.isDefault,
-                isDisposed = project.isDisposed,
-                isTestOrHeadless = app.isUnitTestMode || app.isHeadlessEnvironment,
-                isScanRunning = CsleScanRunner.isRunning(project),
-            )
-        ) return
-
-        // 扫描依赖索引；回调在 EDT 上执行
+        if (project.isDefault || project.isDisposed || app.isUnitTestMode || app.isHeadlessEnvironment) return
+        val autoScan = CsleSettings.effective(project).autoScanOnOpen
+        smartReadAction(project) { Unit }
+        val ready = System.nanoTime()
+        // 词典首次初始化不占用编辑器的 PSI 读锁，给项目窗口的恢复留出时间。
+        delay(1_500)
+        if (project.isDisposed) return
+        withContext(Dispatchers.Default) {
+            val settings = CsleSettings.effective(project)
+            if (settings.checkLiteralExpression || settings.checkDocComments) {
+                val source = CsleUtils.getInspectGlyphs(project)
+                val target = CsleUtils.getQuickFixGlyphs(project)
+                CsleUtils.convertBuiltIn("软件網路", source, target)
+            }
+        }
+        if (!autoScan) return
+        delay((5_000 - (System.nanoTime() - ready) / 1_000_000).coerceAtLeast(0))
+        if (project.isDisposed) return
         DumbService.getInstance(project).runWhenSmart {
             // 等待索引期间开关可能被关闭、项目可能被关闭、用户可能已手动开始扫描
             if (!shouldAutoScan(
@@ -45,7 +58,7 @@ class CsleAutoScanStartupActivity : ProjectActivity {
     }
 
     private fun notifyFound(project: Project, result: ScanResult) {
-        val fileCount = result.items.map { it.file }.distinct().size
+        val fileCount = result.groups.size
         NotificationGroupManager.getInstance()
             .getNotificationGroup(CsleNotifications.GROUP_ID)
             .createNotification(

@@ -1,6 +1,6 @@
 package com.amlzq.csle.inspection.lang
 
-import com.amlzq.csle.inspection.CsleLocalInspectionTool
+import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.util.CsleUtils
@@ -20,7 +20,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiRecursiveElementVisitor
+import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.xml.XmlAttributeValue
 import com.intellij.psi.xml.XmlTokenType
 import org.jetbrains.annotations.NotNull
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.NotNull
  * 字符串字面量（含模板字符串与 JSX 文本节点）始终参与检查；
  * JSDoc 文档注释是否参与检查由设置中的 "Doc comments" 开关控制。
  */
-class CsleJSInspection : CsleLocalInspectionTool() {
+class CsleJSInspection : CsleElementInspection() {
     /**
      * 检查字符表达式是否在用户设置的排除方法中，比如：console.log
      */
@@ -53,34 +53,10 @@ class CsleJSInspection : CsleLocalInspectionTool() {
         return false
     }
 
-//    override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
-//        return object : JSElementVisitor() {
-//            override fun visitJSLiteralExpression(node: JSLiteralExpression) {
-//                super.visitJSLiteralExpression(node)
-//                val value: String? = node.stringValue
-//                debugPrintln("value=$value, visitJSLiteralExpression")
-//            }
-//
-//            override fun visitJSStringTemplateExpression(stringTemplateExpression: JSStringTemplateExpression) {
-//                super.visitJSStringTemplateExpression(stringTemplateExpression)
-//                val value: String? = stringTemplateExpression.stringValue
-//                debugPrintln("value=$value, visitJSStringTemplateExpression")
-//            }
-//
-//            override fun visitJSXmlLiteralExpression(node: JSXmlLiteralExpression) {
-//                super.visitJSXmlLiteralExpression(node)
-//                val value: String? = node.stringValue
-//                debugPrintln("value=$value, visitJSXmlLiteralExpression")
-//            }
-//        }
-//    }
-
-    @NotNull
-    override fun doCheckFile(
-        @NotNull file: PsiFile, @NotNull manager: InspectionManager, isOnTheFly: Boolean
-    ): @NotNull Array<ProblemDescriptor>? {
+    override fun createVisitor(
+        file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean, report: (ProblemDescriptor) -> Unit,
+    ): PsiElementVisitor? {
         // debugPrintln("checkFile")
-
 
         // 判断是否为 JS/TS 文件
         // debugPrintln("file.language.id=${file.language.id}")
@@ -97,9 +73,7 @@ class CsleJSInspection : CsleLocalInspectionTool() {
         val project: Project = file.project
         if (!ProjectRootManager.getInstance(project).fileIndex.isInContent(virtualFile)) return null
 
-        val problems: MutableList<ProblemDescriptor> = ArrayList()
-        collectProblems(file, manager, isOnTheFly, problems)
-        return problems.toTypedArray<ProblemDescriptor>()
+        return jsVisitor(manager, isOnTheFly, report)
     }
 
     /**
@@ -115,15 +89,18 @@ class CsleJSInspection : CsleLocalInspectionTool() {
         isOnTheFly: Boolean,
         problems: MutableList<ProblemDescriptor>
     ) {
-        // 遍历文件中的所有 PSI 元素
-        // JSRecursiveElementWalkingVisitor
-        root.accept(object : PsiRecursiveElementVisitor() {
-            override fun visitElement(@NotNull element: PsiElement) {
-                super.visitElement(element)
+        visitSubtree(root, jsVisitor(manager, isOnTheFly, problems::add))
+    }
 
+    private fun jsVisitor(
+        manager: InspectionManager, isOnTheFly: Boolean, report: (ProblemDescriptor) -> Unit,
+    ): PsiElementVisitor {
+        val settings = CsleSettings.effective()
+        return object : PsiElementVisitor() {
+            override fun visitElement(@NotNull element: PsiElement) {
                 // debugPrintln("element:$element")
 
-                if (CsleSettings.effective().checkDocComments && element is JSDocComment) {
+                if (settings.checkDocComments && element is JSDocComment) {
                     val text = element.text
                     if (!containsChinese(text)) {
                         return
@@ -134,7 +111,7 @@ class CsleJSInspection : CsleLocalInspectionTool() {
                         return
                     }
 
-                    problems.add(
+                    report(
                         manager.createCsleDescriptor(
                             element,
                             CsleUtils.problemDescription(),
@@ -146,7 +123,7 @@ class CsleJSInspection : CsleLocalInspectionTool() {
                     return
                 }
 
-                if (!CsleSettings.effective().checkLiteralExpression) return
+                if (!settings.checkLiteralExpression) return
 
                 // 检查是否是 JS 字符串字面量表达式
                 // JSLiteralExpression.isStringLiteral 单引号或双引号包裹字符串
@@ -173,10 +150,7 @@ class CsleJSInspection : CsleLocalInspectionTool() {
                 }
 
                 var text: String = element.text
-                if (!containsChinese(text)) {
-                    debugPrintln("containsChinese=false")
-                    return
-                }
+                if (isAscii(text)) return
                 debugPrintln("visit text=$text")
 
                 // 去掉引号，获取实际内容
@@ -188,7 +162,7 @@ class CsleJSInspection : CsleLocalInspectionTool() {
                 text = cleanPattern.matcher(text).replaceAll("")
 
                 if (!containsChinese(text)) {
-                    debugPrintln("containsChinese again=false")
+                    debugPrintln("containsChinese=false")
                     return
                 }
 
@@ -200,7 +174,7 @@ class CsleJSInspection : CsleLocalInspectionTool() {
                 }
 
                 // 创建问题描述，显示黄色波浪线
-                problems.add(
+                report(
                     manager.createCsleDescriptor(
                         element,
                         CsleUtils.problemDescription(),
@@ -210,11 +184,13 @@ class CsleJSInspection : CsleLocalInspectionTool() {
                     )
                 )
             }
-        })
+        }
     }
 }
 
 class JSLiteralExpressionQuickFix : CsleLocalQuickFix() {
+    override val supportsRangeReplacement = true
+
 
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
         val element = descriptor.psiElement ?: return
@@ -234,6 +210,8 @@ class JSLiteralExpressionQuickFix : CsleLocalQuickFix() {
 }
 
 class JSDocCommentQuickFix : CsleLocalQuickFix() {
+    override val supportsRangeReplacement = true
+
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
         WriteCommandAction.runWriteCommandAction(project) {
             val element = descriptor.psiElement as? JSDocComment ?: return@runWriteCommandAction

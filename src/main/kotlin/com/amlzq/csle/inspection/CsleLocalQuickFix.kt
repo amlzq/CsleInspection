@@ -13,6 +13,9 @@ import com.intellij.codeInspection.LocalQuickFix
  */
 abstract class CsleLocalQuickFix : LocalQuickFix {
 
+    /** 仅原文整段替换可按文件合并提交，涉及 PSI 工厂或转义的修复保留原逻辑。 */
+    internal open val supportsRangeReplacement = false
+
     /** 创建修复时所属的项目，用来按项目方案或 IDE 方案取转换目标 */
     private val project: Project? = CsleContext.project()
 

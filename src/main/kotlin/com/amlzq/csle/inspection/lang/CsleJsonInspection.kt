@@ -1,6 +1,6 @@
 package com.amlzq.csle.inspection.lang
 
-import com.amlzq.csle.inspection.CsleLocalInspectionTool
+import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.util.CsleUtils
@@ -17,7 +17,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiRecursiveElementVisitor
+import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.annotations.NotNull
 
@@ -26,7 +26,7 @@ import org.jetbrains.annotations.NotNull
  *
  * 检查字符串值中的汉字；排除列表按字段名或字段路径配置。
  */
-class CsleJsonInspection : CsleLocalInspectionTool() {
+class CsleJsonInspection : CsleElementInspection() {
 
     override fun inExcludedCallExpression(element: PsiElement): Boolean {
         val excluded = CsleSettings.effective().excludedJson
@@ -55,10 +55,9 @@ class CsleJsonInspection : CsleLocalInspectionTool() {
         return parts.joinToString(".")
     }
 
-    @NotNull
-    override fun doCheckFile(
-        @NotNull file: PsiFile, @NotNull manager: InspectionManager, isOnTheFly: Boolean
-    ): @NotNull Array<ProblemDescriptor>? {
+    override fun createVisitor(
+        file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean, report: (ProblemDescriptor) -> Unit,
+    ): PsiElementVisitor? {
 
         if (file !is JsonFile) return null
 
@@ -70,17 +69,13 @@ class CsleJsonInspection : CsleLocalInspectionTool() {
 
         if (!CsleSettings.effective().checkLiteralExpression) return null
 
-        val problems: MutableList<ProblemDescriptor> = ArrayList()
-
-        file.accept(object : PsiRecursiveElementVisitor() {
+        return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
-                super.visitElement(element)
-
                 if (element !is JsonStringLiteral) return
                 if (inExcludedCallExpression(element)) return
 
                 var text: String = element.text
-                if (!containsChinese(text)) return
+                if (isAscii(text)) return
 
                 if (text.length >= 2 && text.startsWith("\"") && text.endsWith("\"")) {
                     text = text.substring(1, text.length - 1)
@@ -92,7 +87,7 @@ class CsleJsonInspection : CsleLocalInspectionTool() {
                 val converted = getConvertedText(text)
                 if (text == converted) return
 
-                problems.add(
+                report(
                     manager.createCsleDescriptor(
                         element,
                         CsleUtils.problemDescription(),
@@ -102,13 +97,13 @@ class CsleJsonInspection : CsleLocalInspectionTool() {
                     )
                 )
             }
-        })
-
-        return problems.toTypedArray<ProblemDescriptor>()
+        }
     }
 }
 
 class JsonStringLiteralQuickFix : CsleLocalQuickFix() {
+    override val supportsRangeReplacement = true
+
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
         val element = descriptor.psiElement as? JsonStringLiteral ?: return
         val newText = getConvertedText(element.text)

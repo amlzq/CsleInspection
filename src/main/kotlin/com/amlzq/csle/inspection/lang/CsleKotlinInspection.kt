@@ -1,6 +1,6 @@
 package com.amlzq.csle.inspection.lang
 
-import com.amlzq.csle.inspection.CsleLocalInspectionTool
+import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.util.CsleUtils
@@ -14,7 +14,7 @@ import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiRecursiveElementVisitor
+import com.intellij.psi.PsiElementVisitor
 import org.jetbrains.annotations.NotNull
 import org.jetbrains.kotlin.kdoc.psi.api.KDoc
 import org.jetbrains.kotlin.psi.*
@@ -25,7 +25,7 @@ import org.jetbrains.kotlin.psi.*
  * 字符串字面量始终参与检查；KDoc 文档注释是否参与检查由设置中的
  * "Doc comments" 开关控制。排除列表按函数名配置（如 println）。
  */
-class CsleKotlinInspection : CsleLocalInspectionTool() {
+class CsleKotlinInspection : CsleElementInspection() {
 
     /**
      * 检查字符表达式是否在用户设置的排除方法中，比如：println
@@ -33,8 +33,10 @@ class CsleKotlinInspection : CsleLocalInspectionTool() {
     override fun inExcludedCallExpression(element: PsiElement): Boolean {
         var parent = element.parent
         while (parent != null) {
-            if (parent is KtCallExpression) {
-                val text = parent.calleeExpression?.text ?: continue
+            val current = parent
+            parent = current.parent
+            if (current is KtCallExpression) {
+                val text = current.calleeExpression?.text ?: continue
                 debugPrintln("text=$text isSpecialCallExpression")
                 for (functionName in CsleSettings.effective().excludedKotlin) {
                     if (functionName == text || text.contains(".$functionName")) {
@@ -43,15 +45,13 @@ class CsleKotlinInspection : CsleLocalInspectionTool() {
                     }
                 }
             }
-            parent = parent.parent
         }
         return false
     }
 
-    @NotNull
-    override fun doCheckFile(
-        @NotNull file: PsiFile, @NotNull manager: InspectionManager, isOnTheFly: Boolean
-    ): @NotNull Array<ProblemDescriptor>? {
+    override fun createVisitor(
+        file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean, report: (ProblemDescriptor) -> Unit,
+    ): PsiElementVisitor? {
 
         if (file !is KtFile) return null
 
@@ -61,14 +61,10 @@ class CsleKotlinInspection : CsleLocalInspectionTool() {
         val project: Project = file.getProject()
         if (!ProjectRootManager.getInstance(project).fileIndex.isInContent(virtualFile)) return null
 
-        val problems: MutableList<ProblemDescriptor> = ArrayList()
-
-        // 遍历文件中的所有 PSI 元素
-        file.accept(object : PsiRecursiveElementVisitor() {
+        val settings = CsleSettings.effective()
+        return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
-                super.visitElement(element)
-
-                if (CsleSettings.effective().checkDocComments && element is KDoc) {
+                if (settings.checkDocComments && element is KDoc) {
                     val text = element.text
                     if (!containsChinese(text)) {
                         return
@@ -79,7 +75,7 @@ class CsleKotlinInspection : CsleLocalInspectionTool() {
                         return
                     }
 
-                    problems.add(
+                    report(
                         manager.createCsleDescriptor(
                             element,
                             CsleUtils.problemDescription(),
@@ -91,7 +87,7 @@ class CsleKotlinInspection : CsleLocalInspectionTool() {
                     return
                 }
 
-                if (!CsleSettings.effective().checkLiteralExpression) return
+                if (!settings.checkLiteralExpression) return
 
                 // 检查是否是 Kotlin 字符串字面量表达式
                 if (element !is KtStringTemplateExpression) return
@@ -102,10 +98,7 @@ class CsleKotlinInspection : CsleLocalInspectionTool() {
                 }
 
                 var text: String = element.text
-                if (!containsChinese(text)) {
-                    debugPrintln("containsChinese=false")
-                    return
-                }
+                if (isAscii(text)) return
                 debugPrintln("visit text=$text")
 
                 // 去掉引号，获取实际内容
@@ -116,7 +109,7 @@ class CsleKotlinInspection : CsleLocalInspectionTool() {
                 // 去掉字母数字空格符号
                 text = cleanPattern.matcher(text).replaceAll("")
                 if (!containsChinese(text)) {
-                    debugPrintln("containsChinese again=false")
+                    debugPrintln("containsChinese=false")
                     return
                 }
 
@@ -128,7 +121,7 @@ class CsleKotlinInspection : CsleLocalInspectionTool() {
                 }
 
                 // 创建问题描述，显示黄色波浪线
-                problems.add(
+                report(
                     manager.createCsleDescriptor(
                         element,
                         CsleUtils.problemDescription(),
@@ -138,8 +131,7 @@ class CsleKotlinInspection : CsleLocalInspectionTool() {
                     )
                 )
             }
-        })
-        return problems.toTypedArray<ProblemDescriptor>()
+        }
     }
 }
 

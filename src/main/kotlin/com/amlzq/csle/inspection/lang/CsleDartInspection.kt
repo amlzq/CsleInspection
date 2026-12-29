@@ -1,6 +1,6 @@
 package com.amlzq.csle.inspection.lang
 
-import com.amlzq.csle.inspection.CsleLocalInspectionTool
+import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.util.CsleUtils
@@ -16,7 +16,7 @@ import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
-import com.intellij.psi.PsiRecursiveElementVisitor
+import com.intellij.psi.PsiElementVisitor
 import com.jetbrains.lang.dart.ide.actions.DartPubActionBase
 import com.jetbrains.lang.dart.psi.DartCallExpression
 import com.jetbrains.lang.dart.psi.DartDocComment
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.NotNull
  * "Doc comments" 开关控制。排除列表按方法名配置（如 print）。
  * pub 命令执行期间跳过检查，避免误报。
  */
-class CsleDartInspection : CsleLocalInspectionTool() {
+class CsleDartInspection : CsleElementInspection() {
 
     /**
      * 检查字符表达式是否在用户设置的排除方法中，比如：print、dev.log
@@ -54,10 +54,9 @@ class CsleDartInspection : CsleLocalInspectionTool() {
         return false
     }
 
-    @NotNull
-    override fun doCheckFile(
-        @NotNull file: PsiFile, @NotNull manager: InspectionManager, isOnTheFly: Boolean
-    ): @NotNull Array<ProblemDescriptor>? {
+    override fun createVisitor(
+        file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean, report: (ProblemDescriptor) -> Unit,
+    ): PsiElementVisitor? {
 
         if (file !is DartFile) return null
 
@@ -69,14 +68,10 @@ class CsleDartInspection : CsleLocalInspectionTool() {
         val project: Project = file.getProject()
         if (!ProjectRootManager.getInstance(project).fileIndex.isInContent(virtualFile)) return null
 
-        val problems: MutableList<ProblemDescriptor> = ArrayList()
-
-        // 遍历文件中的所有 PSI 元素
-        file.accept(object : PsiRecursiveElementVisitor() {
+        val settings = CsleSettings.effective()
+        return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
-                super.visitElement(element)
-
-                if (CsleSettings.effective().checkDocComments && isDocComment(element)) {
+                if (settings.checkDocComments && isDocComment(element)) {
                     val text = element.text
                     if (!containsChinese(text)) {
                         return
@@ -87,7 +82,7 @@ class CsleDartInspection : CsleLocalInspectionTool() {
                         return
                     }
 
-                    problems.add(
+                    report(
                         manager.createCsleDescriptor(
                             element,
                             CsleUtils.problemDescription(),
@@ -99,7 +94,7 @@ class CsleDartInspection : CsleLocalInspectionTool() {
                     return
                 }
 
-                if (!CsleSettings.effective().checkLiteralExpression) return
+                if (!settings.checkLiteralExpression) return
 
                 // 检查是否是 Dart 字符串字面量表达式
                 if (element !is DartStringLiteralExpression) return
@@ -132,7 +127,7 @@ class CsleDartInspection : CsleLocalInspectionTool() {
                 }
 
                 // 创建问题描述，显示黄色波浪线
-                problems.add(
+                report(
                     manager.createCsleDescriptor(
                         element,
                         CsleUtils.problemDescription(),
@@ -142,8 +137,7 @@ class CsleDartInspection : CsleLocalInspectionTool() {
                     )
                 )
             }
-        })
-        return problems.toTypedArray<ProblemDescriptor>()
+        }
     }
 
     /**
@@ -175,6 +169,8 @@ class DartLiteralExpressionQuickFix : CsleLocalQuickFix() {
 }
 
 class DartDocCommentQuickFix : CsleLocalQuickFix() {
+    override val supportsRangeReplacement = true
+
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
         val element = descriptor.psiElement
         val newText = getConvertedText(element.text)

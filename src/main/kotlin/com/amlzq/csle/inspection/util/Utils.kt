@@ -5,6 +5,7 @@ import com.amlzq.csle.inspection.settings.CsleSettings
 import com.github.houbb.opencc4j.util.ZhConverterUtil
 import com.github.houbb.opencc4j.util.ZhHkConverterUtil
 import com.github.houbb.opencc4j.util.ZhTwConverterUtil
+import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiFile
@@ -19,6 +20,7 @@ object CsleUtils {
     }
 
     fun getInspectGlyphs(project: Project? = CsleContext.project()): CsleGlyphs {
+        CsleContext.forProject(project)?.let { return it.source }
         val label: String = getInspect(project)
         return CsleGlyphs.fromLabel(label) ?: CsleGlyphs.SIMPLIFIED
     }
@@ -39,7 +41,8 @@ object CsleUtils {
      * 文案里点明“按检查设置”，让用户知道报告范围来自设置项，可以在 Settings 中调整。
      */
     fun problemDescription(project: Project? = CsleContext.project()): String {
-        return CsleBundle.message("problem.description", getInspect(project), getQuickFix(project))
+        return CsleContext.forProject(project)?.description
+            ?: CsleBundle.message("problem.description", getInspect(project), getQuickFix(project))
     }
 
     /** 快速修复在 Alt+Enter 菜单里的名字，只是一个动作名（“转换为……”）。 */
@@ -48,10 +51,24 @@ object CsleUtils {
     }
 
     fun getConvertedText(text: String, project: Project? = CsleContext.project()): String {
+        return (CsleContext.forProject(project)?.conversion ?: conversionFor(project)).convert(text)
+    }
+
+    internal fun conversionFor(project: Project?): CsleConversionCache.Conversion {
         val glyphs = getQuickFixGlyphs(project)
         val source = getInspectGlyphs(project)
-        CsleCustomDictionary.convert(glyphs, CsleSettings.effective(project).customDictionaryFor(glyphs), text, source)
-            ?.let { return it }
+        val dictionary = CsleSettings.effective(project).customDictionaryFor(glyphs)
+        val cache = if (project == null || project.isDisposed || project.isDefault) {
+            defaultCache
+        } else {
+            project.service<CsleConversionCache>()
+        }
+        return cache.forSettings(source, glyphs, dictionary)
+    }
+
+    private val defaultCache = CsleConversionCache()
+
+    internal fun convertBuiltIn(text: String, source: CsleGlyphs, glyphs: CsleGlyphs): String {
         if (glyphs == CsleGlyphs.SIMPLIFIED) {
             return toSimple(source, CsleCustomDictionary.normalizeSimplifiedPhrases(text))
         }

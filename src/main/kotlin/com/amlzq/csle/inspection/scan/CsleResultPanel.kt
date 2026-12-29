@@ -29,8 +29,12 @@ import java.awt.event.MouseEvent
 import javax.swing.JButton
 import javax.swing.JPanel
 import javax.swing.JTree
+import javax.swing.event.TreeExpansionEvent
+import javax.swing.event.TreeWillExpandListener
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
+
+private val whitespace = Regex("\\s+")
 
 /**
  * 扫描结果面板：顶部是工具栏、汇总和 Accept All 按钮，下面是 文件 → 命中 的勾选树。
@@ -46,6 +50,38 @@ class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
     private val acceptButton = JButton().apply {
         addActionListener { acceptAll() }
     }
+    internal var checkedCount = 0
+        private set
+
+    /** 文件节点联动勾选时同样经过叶节点的 setter，只统计实际发生的变化。 */
+    private inner class ItemNode(item: ScanResultItem, checked: Boolean) : CheckedTreeNode(item) {
+        init { super.setChecked(checked) }
+
+
+        override fun setChecked(checked: Boolean) {
+            if (isChecked == checked) return
+            super.setChecked(checked)
+            checkedCount += if (checked) 1 else -1
+        }
+    }
+
+    /** 未展开时由文件节点统一保存选择状态，展开时才创建叶节点。 */
+    private inner class Group(file: VirtualFile, val items: List<ScanResultItem>) :
+        CheckedTreeNode(FileNode(file, items.size, displayDirectory(project.basePath, file.parent?.path))) {
+        override fun isLeaf() = false
+
+        override fun setChecked(checked: Boolean) {
+            if (childCount == 0 && isChecked != checked) {
+                checkedCount += if (checked) items.size else -items.size
+            }
+            super.setChecked(checked)
+        }
+
+        fun load() {
+            if (childCount == 0) items.forEach { add(ItemNode(it, isChecked)) }
+        }
+    }
+
     private val root = CheckedTreeNode()
     private val checkPolicy = CheckPolicy(
         checkChildrenWithCheckedParent = true,
@@ -56,6 +92,16 @@ class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
     private val tree = CheckboxTree(Renderer(), root, checkPolicy).apply {
         isRootVisible = false
         showsRootHandles = true
+        addTreeWillExpandListener(object : TreeWillExpandListener {
+            override fun treeWillExpand(event: TreeExpansionEvent) {
+                val group = event.path.lastPathComponent as? Group ?: return
+                if (group.childCount != 0) return
+                group.load()
+                (model as DefaultTreeModel).nodesWereInserted(group, IntArray(group.childCount) { it })
+            }
+
+            override fun treeWillCollapse(event: TreeExpansionEvent) = Unit
+        })
         addCheckboxTreeListener(object : com.intellij.ui.CheckboxTreeListener {
             override fun nodeStateChanged(node: CheckedTreeNode) = updateAcceptButton()
         })
@@ -92,16 +138,14 @@ class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
 
     fun showResult(result: ScanResult, notice: String? = null) {
         root.removeAllChildren()
-        result.items.groupBy { it.file }.entries
-            .sortedBy { it.key.path }
-            .forEach { (file, items) ->
-                val fileNode = CheckedTreeNode(FileNode(file, items.size, displayDirectory(project.basePath, file.parent?.path)))
-                items.sortedBy { it.startOffset }.forEach { fileNode.add(CheckedTreeNode(it)) }
-                root.add(fileNode)
-            }
+        result.groups.forEach { (file, items) ->
+            val fileNode = Group(file, items)
+            if (result.items.size <= 500) fileNode.load()
+            root.add(fileNode)
+        }
+        checkedCount = result.items.size
         (tree.model as DefaultTreeModel).reload()
-        checkAll(true)
-        TreeUtil.expandAll(tree)
+        if (result.items.size <= 500) TreeUtil.expandAll(tree)
 
         val parts = ArrayList<String>()
         notice?.let { parts.add(it) }
@@ -123,7 +167,8 @@ class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
     fun checkedItems(): List<ScanResultItem> {
         val result = ArrayList<ScanResultItem>()
         for (i in 0 until root.childCount) {
-            val fileNode = root.getChildAt(i) as CheckedTreeNode
+            val fileNode = root.getChildAt(i) as Group
+            if (fileNode.childCount == 0 && fileNode.isChecked) result.addAll(fileNode.items)
             for (j in 0 until fileNode.childCount) {
                 val node = fileNode.getChildAt(j) as CheckedTreeNode
                 val item = node.userObject as? ScanResultItem ?: continue
@@ -144,7 +189,7 @@ class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
     }
 
     private fun updateAcceptButton() {
-        val count = checkedItems().size
+        val count = checkedCount
         acceptButton.text = CsleBundle.message("accept.button", count)
         acceptButton.isEnabled = count > 0
     }
@@ -225,7 +270,7 @@ class CsleResultPanel(private val project: Project) : JPanel(BorderLayout()) {
         }
 
         private fun oneLine(text: String): String {
-            val flat = text.replace(Regex("\\s+"), " ").trim()
+            val flat = text.replace(whitespace, " ").trim()
             return if (flat.length > MAX_TEXT) flat.take(MAX_TEXT) + "…" else flat
         }
     }

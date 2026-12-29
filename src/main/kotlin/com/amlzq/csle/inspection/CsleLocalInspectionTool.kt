@@ -28,8 +28,12 @@ abstract class CsleLocalInspectionTool : LocalInspectionTool() {
      * \\p{Punct} 匹配所有的标点符号字符
      * \\s 匹配任何空白字符
      */
-    val cleanPattern: Pattern =
-        Pattern.compile("[A-Za-z0-9\\p{Punct}\\s\u3000\u2014\u2018\u2019\u201C\u201D\uFF08\uFF09\uFF1B\uFF1A\uFF1F\uFF01\u3001\uFF0C\u3002]")
+    val cleanPattern: Pattern get() = CLEAN_PATTERN
+
+    private companion object {
+        val CLEAN_PATTERN: Pattern =
+            Pattern.compile("[A-Za-z0-9\\p{Punct}\\s\u3000\u2014\u2018\u2019\u201C\u201D\uFF08\uFF09\uFF1B\uFF1A\uFF1F\uFF01\u3001\uFF0C\u3002]")
+    }
 
     /**
      * 检查入口：记录当前项目后交给子类的 [doCheckFile]，让设置按项目方案或 IDE 方案读取。
@@ -44,7 +48,10 @@ abstract class CsleLocalInspectionTool : LocalInspectionTool() {
 
     abstract fun inExcludedCallExpression(element: PsiElement): Boolean
 
+    protected fun isAscii(text: String) = text.all { it.code < 128 }
+
     fun containsChinese(text: String): Boolean {
+        if (isAscii(text)) return false
         return when (CsleUtils.getInspectGlyphs()) {
             CsleGlyphs.SIMPLIFIED -> ZhConverterUtil.containsSimple(text)
             CsleGlyphs.TAIWAN -> ZhTwConverterUtil.containsTraditional(text)
