@@ -14,9 +14,12 @@ import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiElementVisitor
-import com.jetbrains.python.psi.*
+import com.intellij.psi.PsiFile
+import com.jetbrains.python.psi.PyCallExpression
+import com.jetbrains.python.psi.PyFile
+import com.jetbrains.python.psi.PyReferenceExpression
+import com.jetbrains.python.psi.PyStringLiteralExpression
 import org.jetbrains.annotations.NotNull
 
 /**
@@ -111,7 +114,7 @@ class CslePythonInspection : CsleElementInspection() {
                 report(
                     manager.createCsleDescriptor(
                         element,
-                         CsleUtils.problemDescription(),
+                        CsleUtils.problemDescription(),
                         PythonLiteralExpressionQuickFix(),
                         ProblemHighlightType.LIKE_UNKNOWN_SYMBOL,
                         isOnTheFly,

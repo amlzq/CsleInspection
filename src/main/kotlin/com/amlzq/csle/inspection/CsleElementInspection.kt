@@ -27,7 +27,11 @@ abstract class CsleElementInspection : CsleLocalInspectionTool() {
         }
     }
 
-    final override fun doCheckFile(file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean): Array<ProblemDescriptor>? {
+    final override fun doCheckFile(
+        file: PsiFile,
+        manager: InspectionManager,
+        isOnTheFly: Boolean
+    ): Array<ProblemDescriptor>? {
         val problems = mutableListOf<ProblemDescriptor>()
         val visitor = createVisitor(file, manager, isOnTheFly, problems::add) ?: return null
         visitSubtree(file, visitor)

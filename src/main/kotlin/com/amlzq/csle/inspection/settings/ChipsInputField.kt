@@ -1,5 +1,6 @@
 package com.amlzq.csle.inspection.settings
 
+import com.amlzq.csle.inspection.settings.ChipsInputField.Companion.MAX_COLLAPSED_ROWS
 import com.amlzq.csle.inspection.util.CsleBundle
 import com.intellij.icons.AllIcons
 import com.intellij.ui.DocumentAdapter
@@ -9,27 +10,9 @@ import com.intellij.ui.components.JBTextField
 import com.intellij.ui.components.TextComponentEmptyText
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
-import java.awt.BasicStroke
-import java.awt.BorderLayout
-import java.awt.Component
-import java.awt.Container
-import java.awt.Cursor
-import java.awt.Dimension
-import java.awt.FlowLayout
-import java.awt.Graphics
-import java.awt.Graphics2D
-import java.awt.LayoutManager
-import java.awt.Rectangle
-import java.awt.RenderingHints
+import java.awt.*
+import java.awt.event.*
 import java.awt.geom.RoundRectangle2D
-import java.awt.event.ComponentAdapter
-import java.awt.event.ComponentEvent
-import java.awt.event.FocusAdapter
-import java.awt.event.FocusEvent
-import java.awt.event.KeyAdapter
-import java.awt.event.KeyEvent
-import java.awt.event.MouseAdapter
-import java.awt.event.MouseEvent
 import java.util.function.Predicate
 import javax.swing.JComponent
 import javax.swing.JPanel
@@ -107,7 +90,9 @@ class ChipsInputField : JPanel(BorderLayout()) {
             isOpaque = false
             emptyText.text = CsleBundle.message("excluded.chips.placeholder")
             // 默认聚焦时会隐藏占位符；这里改成只要为空就显示，聚焦后也能看出该输入什么
-            putClientProperty(TextComponentEmptyText.STATUS_VISIBLE_FUNCTION, Predicate<JBTextField> { it.text.isEmpty() })
+            putClientProperty(
+                TextComponentEmptyText.STATUS_VISIBLE_FUNCTION,
+                Predicate<JBTextField> { it.text.isEmpty() })
             // 默认的 JTextField 会把粘贴内容里的换行替换成空格，这里要保留换行才能按行拆分
             document.putProperty("filterNewlines", false)
             addKeyListener(object : KeyAdapter() {
@@ -210,7 +195,7 @@ class ChipsInputField : JPanel(BorderLayout()) {
     }
 
     private fun refresh() {
-                flow.revalidate()
+        flow.revalidate()
         flow.repaint()
     }
 

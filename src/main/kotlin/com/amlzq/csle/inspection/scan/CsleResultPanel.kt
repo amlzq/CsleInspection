@@ -12,12 +12,8 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.ui.CheckboxTree
+import com.intellij.ui.*
 import com.intellij.ui.CheckboxTreeBase.CheckPolicy
-import com.intellij.ui.CheckedTreeNode
-import com.intellij.ui.JBColor
-import com.intellij.ui.ScrollPaneFactory
-import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.tree.TreeUtil

@@ -56,12 +56,16 @@ class CsleAddToDictionaryDialog(
         return when (error) {
             CsleCustomDictionary.ValidationError.EMPTY_SOURCE ->
                 ValidationInfo(CsleBundle.message("add.to.dictionary.source.required"), sourceField)
+
             CsleCustomDictionary.ValidationError.EMPTY_TARGET ->
                 ValidationInfo(CsleBundle.message("add.to.dictionary.target.required"), targetField)
+
             CsleCustomDictionary.ValidationError.COMMENT_PREFIX ->
                 ValidationInfo(CsleBundle.message("custom.dictionary.invalid.comment.entry"), sourceField)
+
             CsleCustomDictionary.ValidationError.INVALID_CHARACTER ->
                 ValidationInfo(CsleBundle.message("custom.dictionary.invalid.character.entry"), sourceField)
+
             CsleCustomDictionary.ValidationError.TARGET_HAS_SPACE ->
                 ValidationInfo(CsleBundle.message("custom.dictionary.invalid.target.space.entry"), targetField)
         }
@@ -83,7 +87,8 @@ class CsleAddToDictionaryDialog(
             if (!dialog.showAndGet()) return false
             // 对话框打开期间设置可能被改过，保存时重新读取
             val latest = settings.customDictionaryFor(glyph)
-            settings.customDictionaries[glyph.name] = CsleCustomDictionary.put(latest, dialog.source, dialog.target).first
+            settings.customDictionaries[glyph.name] =
+                CsleCustomDictionary.put(latest, dialog.source, dialog.target).first
             // 词条会影响转换结果，让编辑器重新分析
             DaemonCodeAnalyzer.getInstance(project).restart("CsleAddToDictionaryDialog.save")
             return true

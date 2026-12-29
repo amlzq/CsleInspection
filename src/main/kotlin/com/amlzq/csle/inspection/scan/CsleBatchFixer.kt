@@ -3,14 +3,14 @@ package com.amlzq.csle.inspection.scan
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.util.CsleBundle
 import com.amlzq.csle.inspection.util.CsleUtils
-import com.intellij.openapi.fileEditor.FileDocumentManager
-import com.intellij.openapi.progress.ProcessCanceledException
-import com.intellij.psi.PsiDocumentManager
 import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.CommandProcessor
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.ReadonlyStatusHandler
+import com.intellij.psi.PsiDocumentManager
 
 /** 批量转换的结果：[fixed] 处已转换，[failed] 是未能转换的条目（元素失效、文件只读等）。 */
 class BatchFixResult(val fixed: Int, val fixedFiles: Int, val failed: List<ScanResultItem>)
@@ -78,14 +78,22 @@ object CsleBatchFixer {
             val range = element.textRange
             if (range.startOffset != item.startOffset || range.endOffset > limit ||
                 range.length != item.originalText.length || element.text != item.originalText ||
-                document.getText(range) != item.originalText || document.getRangeGuard(range.startOffset, range.endOffset) != null ||
-                CsleUtils.getConvertedText(item.originalText, project) != item.convertedText) return false
+                document.getText(range) != item.originalText || document.getRangeGuard(
+                    range.startOffset,
+                    range.endOffset
+                ) != null ||
+                CsleUtils.getConvertedText(item.originalText, project) != item.convertedText
+            ) return false
             limit = range.startOffset
         }
         ApplicationManager.getApplication().runWriteAction {
             try {
                 for (item in items) {
-                    document.replaceString(item.startOffset, item.startOffset + item.originalText.length, item.convertedText)
+                    document.replaceString(
+                        item.startOffset,
+                        item.startOffset + item.originalText.length,
+                        item.convertedText
+                    )
                 }
             } finally {
                 manager.commitDocument(document)

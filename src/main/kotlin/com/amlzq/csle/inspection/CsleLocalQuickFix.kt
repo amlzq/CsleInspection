@@ -2,8 +2,8 @@ package com.amlzq.csle.inspection
 
 import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
-import com.intellij.openapi.project.Project
 import com.intellij.codeInspection.LocalQuickFix
+import com.intellij.openapi.project.Project
 
 /**
  * 快速修复基类。

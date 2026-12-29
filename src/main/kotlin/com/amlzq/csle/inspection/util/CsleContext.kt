@@ -1,7 +1,7 @@
 package com.amlzq.csle.inspection.util
 
-import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.settings.CsleGlyphs
+import com.amlzq.csle.inspection.settings.CsleSettings
 import com.intellij.openapi.project.Project
 
 /**

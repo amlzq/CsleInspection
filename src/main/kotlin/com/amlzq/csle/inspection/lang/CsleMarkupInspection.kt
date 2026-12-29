@@ -1,7 +1,7 @@
 package com.amlzq.csle.inspection.lang
 
-import com.amlzq.csle.inspection.CsleLocalInspectionTool
 import com.amlzq.csle.inspection.CsleAddToDictionaryQuickFix
+import com.amlzq.csle.inspection.CsleLocalInspectionTool
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.util.CsleUtils
@@ -13,7 +13,10 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.psi.*
+import com.intellij.psi.PsiDocumentManager
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiRecursiveElementVisitor
 import com.intellij.psi.html.HtmlTag
 import com.intellij.psi.xml.*
 import org.jetbrains.annotations.NotNull

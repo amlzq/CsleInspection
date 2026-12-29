@@ -1,18 +1,14 @@
 package com.amlzq.csle.inspection
 
 import com.amlzq.csle.inspection.settings.CsleGlyphs
+import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
 import com.github.houbb.opencc4j.util.ZhConverterUtil
 import com.github.houbb.opencc4j.util.ZhHkConverterUtil
 import com.github.houbb.opencc4j.util.ZhTwConverterUtil
-import com.amlzq.csle.inspection.util.CsleContext
-import com.intellij.codeInspection.InspectionManager
-import com.intellij.codeInspection.LocalInspectionTool
-import com.intellij.codeInspection.LocalQuickFix
-import com.intellij.codeInspection.ProblemDescriptor
-import com.intellij.codeInspection.ProblemHighlightType
-import com.intellij.psi.PsiFile
+import com.intellij.codeInspection.*
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import java.util.regex.Pattern
 
 /**

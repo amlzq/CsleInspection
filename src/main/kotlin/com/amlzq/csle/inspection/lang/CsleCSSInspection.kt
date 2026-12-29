@@ -14,8 +14,8 @@ import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiElementVisitor
+import com.intellij.psi.PsiFile
 import com.intellij.psi.css.CssDeclaration
 import com.intellij.psi.css.CssString
 import com.intellij.psi.util.PsiTreeUtil
@@ -28,7 +28,7 @@ import org.jetbrains.annotations.NotNull
  * 排除列表按 CSS 属性名配置，自定义属性可用 -- 前缀。
  */
 class CsleCSSInspection : CsleElementInspection() {
-    
+
     override fun inExcludedCallExpression(element: PsiElement): Boolean {
         val excluded = CsleSettings.effective().excludedCss
         if (excluded.isEmpty()) return false

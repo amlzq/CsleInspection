@@ -8,28 +8,24 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.ex.ActionUtil
-import com.intellij.openapi.project.DumbAwareAction
-import com.intellij.openapi.ui.ComboBox
-import com.intellij.ui.SearchTextField
-import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
-import com.intellij.ui.components.JBLabel
-import javax.swing.RowFilter
-import javax.swing.Timer
-import javax.swing.event.DocumentEvent
-import javax.swing.table.TableRowSorter
-import com.intellij.ui.DocumentAdapter
-import com.intellij.util.ui.UIUtil
 import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.fileChooser.FileChooserFactory
 import com.intellij.openapi.fileChooser.FileSaverDescriptor
+import com.intellij.openapi.project.DumbAwareAction
+import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.ValidationInfo
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.ui.DocumentAdapter
+import com.intellij.ui.SearchTextField
+import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
+import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import com.intellij.ui.table.JBTable
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Dimension
@@ -37,15 +33,12 @@ import java.awt.event.ActionEvent
 import java.awt.event.KeyEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
-import javax.swing.AbstractAction
-import javax.swing.JComponent
-import javax.swing.KeyStroke
-import javax.swing.JPanel
-import javax.swing.JTable
-import javax.swing.SwingConstants
+import javax.swing.*
+import javax.swing.event.DocumentEvent
 import javax.swing.table.AbstractTableModel
 import javax.swing.table.DefaultTableCellRenderer
 import javax.swing.table.TableCellRenderer
+import javax.swing.table.TableRowSorter
 
 /**
  * 自定义惯用语词典的编辑弹窗：每行一个“原词 - 目标词”，两列都可直接编辑。
@@ -129,6 +122,7 @@ class CsleCustomDictionaryDialog @JvmOverloads constructor(
                         icon = AllIcons.General.Add
                         horizontalAlignment = SwingConstants.CENTER
                     }
+
                     1 -> {
                         text = CsleBundle.message("custom.dictionary.add.row")
                         if (!isSelected) foreground = UIUtil.getContextHelpForeground()
@@ -140,7 +134,10 @@ class CsleCustomDictionaryDialog @JvmOverloads constructor(
 
         // 最后一行是“新增行”条目，用专用渲染
         override fun getCellRenderer(row: Int, column: Int): TableCellRenderer =
-            if (convertRowIndexToModel(row) == this@CsleCustomDictionaryDialog.model.rows.size) addRowRenderer else super.getCellRenderer(row, column)
+            if (convertRowIndexToModel(row) == this@CsleCustomDictionaryDialog.model.rows.size) addRowRenderer else super.getCellRenderer(
+                row,
+                column
+            )
     }
 
     init {
@@ -245,7 +242,10 @@ class CsleCustomDictionaryDialog @JvmOverloads constructor(
         val searchToolbar = ActionManager.getInstance()
             .createActionToolbar("CsleCustomDictionarySearch", DefaultActionGroup(expandAction), true)
             .apply { targetComponent = table }
-        searchCards.add(JPanel(BorderLayout()).apply { add(searchToolbar.component, BorderLayout.WEST) }, SEARCH_COLLAPSED)
+        searchCards.add(
+            JPanel(BorderLayout()).apply { add(searchToolbar.component, BorderLayout.WEST) },
+            SEARCH_COLLAPSED
+        )
         searchCards.add(searchField, SEARCH_EXPANDED)
         searchField.textEditor.addFocusListener(object : java.awt.event.FocusAdapter() {
             override fun focusLost(e: java.awt.event.FocusEvent) {
@@ -281,7 +281,10 @@ class CsleCustomDictionaryDialog @JvmOverloads constructor(
     }
 
     private fun setSearchExpanded(expanded: Boolean) {
-        (searchCards.layout as java.awt.CardLayout).show(searchCards, if (expanded) SEARCH_EXPANDED else SEARCH_COLLAPSED)
+        (searchCards.layout as java.awt.CardLayout).show(
+            searchCards,
+            if (expanded) SEARCH_EXPANDED else SEARCH_COLLAPSED
+        )
         if (expanded) searchField.textEditor.requestFocusInWindow() else table.requestFocusInWindow()
     }
 

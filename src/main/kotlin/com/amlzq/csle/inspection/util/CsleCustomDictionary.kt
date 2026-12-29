@@ -1,12 +1,12 @@
 package com.amlzq.csle.inspection.util
 
 import com.amlzq.csle.inspection.settings.CsleGlyphs
-import com.intellij.openapi.progress.ProgressManager
 import com.github.houbb.opencc4j.core.impl.ZhConvertBootstrap
 import com.github.houbb.opencc4j.support.datamap.IDataMap
 import com.github.houbb.opencc4j.support.datamap.impl.AbstractDataMap
 import com.github.houbb.opencc4j.support.datamap.impl.DataMaps
 import com.github.houbb.opencc4j.support.segment.Segment
+import com.intellij.openapi.progress.ProgressManager
 
 private val whitespace = Regex("\\s+")
 

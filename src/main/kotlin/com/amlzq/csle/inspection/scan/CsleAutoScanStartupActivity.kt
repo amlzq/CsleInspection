@@ -2,18 +2,18 @@ package com.amlzq.csle.inspection.scan
 
 import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.util.CsleBundle
+import com.amlzq.csle.inspection.util.CsleUtils
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.smartReadAction
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
-import com.intellij.openapi.application.smartReadAction
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import com.amlzq.csle.inspection.util.CsleUtils
 
 /** 项目打开并完成索引后，按设置自动扫描一次；有结果时只弹通知，不展开 Tool Window。 */
 class CsleAutoScanStartupActivity : ProjectActivity {
