@@ -1,5 +1,7 @@
 # Unreleased
 
+- **BUGFIX** JSON and JSONC inspections now skip keys and only convert string values. Existing exclusions by field name or path still apply.
+
 - **IMPROVEMENT** Project scans use one set of inspection settings across all files, even if you edit the settings during a scan.
 
 - **BUGFIX** Match dictionary entries against the original text. Scan previews preserve Kotlin interpolation and HTML comments. Batch fixes skip changed previews and count only applied edits.

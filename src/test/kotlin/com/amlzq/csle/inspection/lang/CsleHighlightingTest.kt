@@ -49,7 +49,7 @@ class CsleHighlightingTest : CsleBasePlatformTest() {
         myFixture.enableInspections(CsleJsonInspection::class.java)
         myFixture.configureByText(
             "a.json",
-            "{\"title\": <warning descr=\"Simplified Chinese characters found per the inspection settings; convert to Chinese (Taiwan)\">\"软件\"</warning>, \"note\": \"中文\"}"
+            "{\"软件\": <warning descr=\"Simplified Chinese characters found per the inspection settings; convert to Chinese (Taiwan)\">\"软件\"</warning>, \"note\": \"中文\"}"
         )
         myFixture.checkHighlighting()
     }

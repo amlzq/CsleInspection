@@ -257,9 +257,10 @@ class CsleInspectionTest : CsleBasePlatformTest() {
         assertEquals(0, inspect("a.json", text, CsleJsonInspection()).size)
     }
 
-    fun testJsonKeyIsChecked() {
-        // 键名同样是字符串字面量
-        assertEquals(1, inspect("a.json", """{"软件": "a"}""", CsleJsonInspection()).size)
+    fun testJsonKeysAreSkippedEvenInsideArrays() {
+        val text = """{"软件": [{"网络": "ok"}, {"软件": "网络"}]}"""
+        val problems = inspect("a.json", text, CsleJsonInspection())
+        assertEquals(text.lastIndexOf("网络") - 1, problems.single().psiElement!!.textRange.startOffset)
     }
 
     // ---------- XML ----------

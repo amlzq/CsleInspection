@@ -28,7 +28,7 @@
 - HTML/CSS
 - Java
 - JavaScript and TypeScript
-- JSON
+- JSON 和 JSONC（只检查字符串值，跳过键名）
 - Kotlin
 - PHP
 - Properties

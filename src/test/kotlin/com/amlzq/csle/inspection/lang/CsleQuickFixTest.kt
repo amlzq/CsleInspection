@@ -211,11 +211,11 @@ class CsleQuickFixTest : CsleBasePlatformTest() {
         )
     }
 
-    fun testJsonKeyQuickFix() {
+    fun testJsonQuickFixPreservesIdenticalKey() {
         fixAndCheckResult(
             "a.json",
-            "{\"软件\": \"a\"}",
-            "{\"軟體\": \"a\"}",
+            """{"软件": "软件"}""",
+            """{"软件": "軟體"}""",
             CsleJsonInspection()
         )
     }

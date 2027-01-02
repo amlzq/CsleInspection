@@ -74,6 +74,31 @@ class CsleBatchFixerTest : CsleBasePlatformTest() {
         assertTrue(CsleProjectScanner(project).scan().items.isEmpty())
     }
 
+    fun testJsoncPreservesKeysCommentsAndExcludedValues() {
+        CsleSettings.effective(project).excludedJson = listOf("网络", "软件.skip")
+        val source = """
+            {
+              // 软件
+              "软件": {"skip": "软件", "网络": "软件", "软件": ["软件"]},
+              "skip": "网络"
+            }
+        """.trimIndent()
+        val file = myFixture.addFileToProject("config.jsonc", source)
+        val scanner = CsleProjectScanner(project)
+        val items = scanner.scan().items
+        assertEquals(2, items.size)
+        assertEquals(2, CsleBatchFixer.apply(project, items).fixed)
+        val expected = """
+            {
+              // 软件
+              "软件": {"skip": "软件", "网络": "软件", "软件": ["軟體"]},
+              "skip": "網路"
+            }
+        """.trimIndent()
+        assertEquals(expected, file.text)
+        assertTrue(scanner.scan().items.isEmpty())
+    }
+
     fun testConfigValuesAcrossFiles() {
         useUtf8Properties()
         val yaml = myFixture.addFileToProject("app.yaml", "软件: [软件, '网络'] # 软件")

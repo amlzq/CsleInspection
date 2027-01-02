@@ -23,7 +23,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.annotations.NotNull
 
 /**
- * 汉字检查器：JSON。
+ * 汉字检查器：JSON 和 JSONC。
  *
  * 检查字符串值中的汉字；排除列表按字段名或字段路径配置。
  */
@@ -73,6 +73,7 @@ class CsleJsonInspection : CsleElementInspection() {
         return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
                 if (element !is JsonStringLiteral) return
+                if ((element.parent as? JsonProperty)?.nameElement === element) return
                 if (inExcludedCallExpression(element)) return
 
                 if (!hasConvertibleChinese(element.text)) return
@@ -99,7 +100,7 @@ class JsonStringLiteralQuickFix : CsleLocalQuickFix() {
         val newText = getConvertedText(element.text)
         if (newText == element.text) return
 
-        // 按文本范围替换：键名字面量与虚拟文件里的值字面量互换 PSI 节点会破坏整个文档
+        // 只替换值的文本范围，保留原有格式和注释。
         WriteCommandAction.runWriteCommandAction(project) {
             val document = PsiDocumentManager.getInstance(project).getDocument(element.containingFile)
                 ?: return@runWriteCommandAction

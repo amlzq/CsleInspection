@@ -28,7 +28,7 @@ Inspects string literal expressions for Chinese characters and quickly converts 
 - HTML/CSS
 - Java
 - JavaScript and TypeScript
-- JSON
+- JSON and JSONC (string values only)
 - Kotlin
 - PHP
 - Properties
