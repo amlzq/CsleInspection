@@ -21,6 +21,44 @@ class CsleBatchFixerTest : CsleBasePlatformTest() {
         "    String b = \"软件\" + \"硬盘\";\n" +
         "}"
 
+    fun testDictionaryPreviewAndWriteAgreeAcrossLanguages() {
+        useUtf8Properties()
+        val sources = mapOf(
+            "A.java" to "class A { String s = \"软件\"; }",
+            "a.kt" to "val s = \"软件\"",
+            "a.js" to "const s = \"软件\";",
+            "a.py" to "s = '软件'",
+            "a.php" to "<?php echo '软件';",
+            "a.dart" to "const s = '软件';",
+            "a.css" to "p::before { content: \"软件\"; }",
+            "a.html" to "<p>软件</p>",
+            "a.xml" to "<title>软件</title>",
+            "a.json" to """{"title":"软件"}""",
+            "a.yaml" to "title: 软件",
+            "a.properties" to "title=软件",
+        )
+        val files = sources.mapValues { (name, text) -> myFixture.addFileToProject(name, text) }
+        val settings = CsleSettings.effective(project)
+        val previous = settings.customDictionaries
+        try {
+            settings.customDictionaries = mutableMapOf("TAIWAN" to "软件\t程式")
+            val scanner = CsleProjectScanner(project)
+            val items = scanner.scan().items
+            assertEquals(sources.keys.sorted(), items.map { it.file.name }.sorted())
+            for (item in items) {
+                assertEquals(item.file.name, item.originalText.replace("软件", "程式"), item.convertedText)
+            }
+            val result = CsleBatchFixer.apply(project, items)
+            assertEquals(result.failed.map { it.file.name }.toString(), sources.size, result.fixed)
+            for ((name, file) in files) {
+                assertEquals(name, sources.getValue(name).replace("软件", "程式"), file.text)
+            }
+            assertTrue(scanner.scan().items.isEmpty())
+        } finally {
+            settings.customDictionaries = previous
+        }
+    }
+
     fun testAcceptAllConvertsEveryOccurrence() {
         val psi = myFixture.addFileToProject("A.java", source)
         val items = CsleProjectScanner(project).scan().items

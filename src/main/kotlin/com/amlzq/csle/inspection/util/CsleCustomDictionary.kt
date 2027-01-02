@@ -1,5 +1,6 @@
 package com.amlzq.csle.inspection.util
 
+import com.amlzq.csle.inspection.core.CsleConverter
 import com.amlzq.csle.inspection.settings.CsleGlyphs
 import com.github.houbb.opencc4j.core.impl.ZhConvertBootstrap
 import com.github.houbb.opencc4j.support.datamap.IDataMap
@@ -137,14 +138,14 @@ object CsleCustomDictionary {
 
     private fun convert(c: Converter, glyph: CsleGlyphs, source: CsleGlyphs, text: String): String {
         if (glyph == CsleGlyphs.SIMPLIFIED) return c.bootstrap.toSimple(text)
-        if (!CsleUtils.isTraditionalPivot(source, glyph)) return c.bootstrap.toTraditional(text)
+        if (!CsleConverter.isTraditionalPivot(source, glyph)) return c.bootstrap.toTraditional(text)
 
         // 原词是代码里的原文（繁体），转成简体后就匹配不上，所以先在原文上切出用户词条
         val out = StringBuilder()
         val pending = StringBuilder()
         fun flush() {
             if (pending.isNotEmpty()) {
-                out.append(c.bootstrap.toTraditional(CsleUtils.toSimple(source, pending.toString())))
+                out.append(c.bootstrap.toTraditional(CsleConverter.toSimple(source, pending.toString())))
                 pending.setLength(0)
             }
         }
@@ -161,23 +162,12 @@ object CsleCustomDictionary {
         return out.toString()
     }
 
-    // Opencc4j 保留“乾”以兼容乾隆、乾坤。只补充读作 gān 的明确词组。
-    private val simplifiedPhrases = mapOf(
-        "乾杯" to "干杯", "乾燥" to "干燥", "乾淨" to "干净",
-        "乾洗" to "干洗", "餅乾" to "饼干", "乾旱" to "干旱",
-    )
-
-    fun normalizeSimplifiedPhrases(text: String): String {
-        if ('乾' !in text) return text
-        return simplifiedPhrases.entries.fold(text) { result, (key, value) -> result.replace(key, value) }
-    }
-
     /** 每组配置只构建一次，包括空词典和没有有效条目的词典。 */
     internal fun compile(glyph: CsleGlyphs, source: CsleGlyphs, dictionaryText: String): ((String) -> String)? {
         if (dictionaryText.isBlank()) return null
         val parsed = parse(dictionaryText).entries
         if (parsed.isEmpty()) return null
-        val phrases = if (glyph == CsleGlyphs.SIMPLIFIED) simplifiedPhrases + parsed else parsed
+        val phrases = if (glyph == CsleGlyphs.SIMPLIFIED) CsleConverter.simplifiedPhrases + parsed else parsed
         val entries = phrases.mapValues { listOf(it.value) }
 
         val builtIn: IDataMap = when (if (glyph == CsleGlyphs.SIMPLIFIED) source else glyph) {

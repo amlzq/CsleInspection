@@ -2,7 +2,8 @@ package com.amlzq.csle.inspection.lang
 
 import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
-import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.settings.ExcludedTarget
+import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
 import com.amlzq.csle.inspection.util.debugPrintln
 import com.intellij.codeInspection.InspectionManager
@@ -35,7 +36,7 @@ class CslePHPInspection : CsleElementInspection() {
      * 检查字符串是否在用户设置的排除方法中，比如：print
      */
     override fun inExcludedCallExpression(element: PsiElement): Boolean {
-        val excluded = CsleSettings.effective().excludedPhp
+        val excluded = CsleContext.options(element.project).excluded(ExcludedTarget.PHP)
         var parent = element.parent
         while (parent != null) {
             debugPrintln("parent=$parent text=${parent.text} isSpecialCallExpression")
@@ -66,7 +67,7 @@ class CslePHPInspection : CsleElementInspection() {
         val project: Project = file.project
         if (!ProjectRootManager.getInstance(project).fileIndex.isInContent(virtualFile)) return null
 
-        val settings = CsleSettings.effective()
+        val settings = CsleContext.options(file.project)
         return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
                 if (settings.checkDocComments && element is PhpDocComment) {

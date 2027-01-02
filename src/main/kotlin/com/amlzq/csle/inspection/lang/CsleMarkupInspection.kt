@@ -3,7 +3,8 @@ package com.amlzq.csle.inspection.lang
 import com.amlzq.csle.inspection.CsleAddToDictionaryQuickFix
 import com.amlzq.csle.inspection.CsleLocalInspectionTool
 import com.amlzq.csle.inspection.CsleLocalQuickFix
-import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.settings.ExcludedTarget
+import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
 import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.ProblemDescriptor
@@ -63,7 +64,7 @@ abstract class CsleMarkupInspection : CsleLocalInspectionTool() {
         // 但属性值（如 src、style）仍按属性检查，否则配置任意排除项后会被静默跳过
         if (element !is XmlAttributeValue && (tagName == "script" || tagName == "style")) return true
 
-        val excluded = CsleSettings.effective().excludedHtml
+        val excluded = CsleContext.options(element.project).excluded(ExcludedTarget.HTML)
             .asSequence()
             .map { it.trim() }
             .filter { it.isNotEmpty() }
@@ -91,7 +92,7 @@ abstract class CsleMarkupInspection : CsleLocalInspectionTool() {
         while (parent != null) {
             if (parent is XmlTag) {
                 val tagName = parent.name.lowercase()
-                for (excludedName in CsleSettings.effective().excludedXml) {
+                for (excludedName in CsleContext.options(element.project).excluded(ExcludedTarget.XML)) {
                     if (excludedName.lowercase() == tagName) {
                         return true
                     }
@@ -127,7 +128,7 @@ abstract class CsleMarkupInspection : CsleLocalInspectionTool() {
         // 没装 JavaScript / CSS 插件时没有对应的实现，内嵌内容只是普通文本
         val embeddedInspectors = if (isHtml) CsleEmbeddedInspector.EP_NAME.extensionList else emptyList()
 
-        val settings = CsleSettings.effective()
+        val settings = CsleContext.options(file.project)
         file.accept(object : PsiRecursiveElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
                 // 内嵌脚本（JS / JSX）与样式表（CSS）交给对应语言的逻辑处理；

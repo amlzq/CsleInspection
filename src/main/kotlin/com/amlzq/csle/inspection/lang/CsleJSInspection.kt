@@ -2,7 +2,8 @@ package com.amlzq.csle.inspection.lang
 
 import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
-import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.settings.ExcludedTarget
+import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
 import com.amlzq.csle.inspection.util.debugPrintln
 import com.intellij.codeInspection.InspectionManager
@@ -41,7 +42,7 @@ class CsleJSInspection : CsleElementInspection() {
         while (parent != null) {
             if (parent is JSCallExpression) {
                 val text = parent.methodExpression?.text ?: ""
-                for (functionName in CsleSettings.effective().excludedJs) {
+                for (functionName in CsleContext.options(element.project).excluded(ExcludedTarget.JS_TS)) {
                     if (functionName == text || text.contains(".$functionName")) {
                         debugPrintln("$text is on the exclusion list.")
                         return true
@@ -95,7 +96,7 @@ class CsleJSInspection : CsleElementInspection() {
     private fun jsVisitor(
         manager: InspectionManager, isOnTheFly: Boolean, report: (ProblemDescriptor) -> Unit,
     ): PsiElementVisitor {
-        val settings = CsleSettings.effective()
+        val settings = CsleContext.options(manager.project)
         return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
                 // debugPrintln("element:$element")

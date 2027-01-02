@@ -1,5 +1,7 @@
 # Unreleased
 
+- **IMPROVEMENT** Project scans use one set of inspection settings across all files, even if you edit the settings during a scan.
+
 - **BUGFIX** Match dictionary entries against the original text. Scan previews preserve Kotlin interpolation and HTML comments. Batch fixes skip changed previews and count only applied edits.
 
 - **IMPROVEMENT** Warm up built-in conversion in the background and limit large cold scans to two workers. Reordering exclusion rules or editing an inactive dictionary no longer invalidates the scan cache.

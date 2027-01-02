@@ -1,11 +1,21 @@
 package com.amlzq.csle.inspection.util
 
+import com.amlzq.csle.inspection.core.CsleConverter
 import com.amlzq.csle.inspection.settings.CsleGlyphs
 import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.service
+import com.intellij.openapi.project.Project
 
 /** 只保留当前项目正在使用的转换配置。旧任务完成后仍只写入自己的缓存。 */
 @Service(Service.Level.PROJECT)
 internal class CsleConversionCache {
+    companion object {
+        private val defaultCache by lazy { CsleConversionCache() }
+
+        fun forProject(project: Project?): CsleConversionCache =
+            if (project == null || project.isDisposed || project.isDefault) defaultCache else project.service()
+    }
+
     private var current: Conversion? = null
 
     @Synchronized
@@ -21,7 +31,7 @@ internal class CsleConversionCache {
         private val converter by lazy { CsleCustomDictionary.compile(target, source, dictionary) }
 
         fun convert(text: String): String = results.getOrCompute(text) {
-            converter?.invoke(text) ?: CsleUtils.convertBuiltIn(text, source, target)
+            converter?.invoke(text) ?: CsleConverter.convertBuiltIn(text, source, target)
         }
     }
 }

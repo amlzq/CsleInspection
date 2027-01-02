@@ -2,7 +2,8 @@ package com.amlzq.csle.inspection.lang
 
 import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
-import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.settings.ExcludedTarget
+import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
 import com.amlzq.csle.inspection.util.debugPrintln
 import com.intellij.codeInspection.InspectionManager
@@ -30,7 +31,7 @@ import org.jetbrains.annotations.NotNull
 class CsleCSSInspection : CsleElementInspection() {
 
     override fun inExcludedCallExpression(element: PsiElement): Boolean {
-        val excluded = CsleSettings.effective().excludedCss
+        val excluded = CsleContext.options(element.project).excluded(ExcludedTarget.CSS)
         if (excluded.isEmpty()) return false
 
         val declaration = PsiTreeUtil.getParentOfType(element, CssDeclaration::class.java, false) ?: return false
@@ -69,7 +70,7 @@ class CsleCSSInspection : CsleElementInspection() {
         val project: Project = file.project
         if (!ProjectRootManager.getInstance(project).fileIndex.isInContent(virtualFile)) return null
 
-        if (!CsleSettings.effective().checkLiteralExpression) return null
+        if (!CsleContext.options(file.project).checkLiteralExpression) return null
 
         return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {

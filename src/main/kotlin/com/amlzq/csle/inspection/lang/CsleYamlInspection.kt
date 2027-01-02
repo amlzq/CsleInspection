@@ -1,6 +1,7 @@
 package com.amlzq.csle.inspection.lang
 
-import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.settings.ExcludedTarget
+import com.amlzq.csle.inspection.util.CsleContext
 import com.intellij.psi.PsiElement
 import org.jetbrains.yaml.psi.YAMLKeyValue
 import org.jetbrains.yaml.psi.YAMLScalar
@@ -18,7 +19,7 @@ class CsleYamlInspection : CsleConfigValueInspection() {
     }
 
     override fun inExcludedCallExpression(element: PsiElement): Boolean {
-        val excluded = CsleSettings.effective().excludedYaml
+        val excluded = CsleContext.options(element.project).excluded(ExcludedTarget.YAML)
         if (excluded.isEmpty()) return false
         val keys = generateSequence(element.parent) { it.parent }
             .filterIsInstance<YAMLKeyValue>().map { it.keyText }.toList()

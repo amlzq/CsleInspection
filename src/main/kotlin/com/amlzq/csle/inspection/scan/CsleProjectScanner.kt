@@ -49,7 +49,9 @@ class CsleProjectScanner(private val project: Project) {
         val skippedLanguages = linkedSetOf<String>()
         val tools = collectTools(skippedLanguages)
         val cache = project.service<CsleScanCache>()
-        val round = cache.begin(project)
+        // 工作线程共享同一份配置；只在同步读操作期间绑定上下文。
+        val inspection = CsleContext.Context(project)
+        val round = cache.begin(inspection.options)
 
         indicator?.isIndeterminate = false
         val files = ArrayList<VirtualFile>()
@@ -87,7 +89,7 @@ class CsleProjectScanner(private val project: Project) {
                     skippedLarge.incrementAndGet()
                     continue
                 }
-                results[index] = readAction { scanFile(file, tools, manager, round) }
+                results[index] = readAction { inspection.runWith { scanFile(file, tools, manager, round) } }
             }
         }
 
@@ -168,7 +170,7 @@ class CsleProjectScanner(private val project: Project) {
 
     private fun inspectFile(
         file: VirtualFile, psiFile: PsiFile, matching: List<ToolEntry>, manager: InspectionManager,
-    ): List<ScanResultItem> = CsleContext.with(project) {
+    ): List<ScanResultItem> {
         val document by lazy(LazyThreadSafetyMode.NONE) {
             PsiDocumentManager.getInstance(project).getDocument(psiFile)
         }
@@ -197,7 +199,7 @@ class CsleProjectScanner(private val project: Project) {
                 )
             }
         }
-        found
+        return found
     }
 
     private companion object {

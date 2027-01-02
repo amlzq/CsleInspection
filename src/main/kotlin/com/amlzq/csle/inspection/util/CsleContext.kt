@@ -1,7 +1,6 @@
 package com.amlzq.csle.inspection.util
 
-import com.amlzq.csle.inspection.settings.CsleGlyphs
-import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.settings.InspectionOptions
 import com.intellij.openapi.project.Project
 
 /**
@@ -12,13 +11,12 @@ import com.intellij.openapi.project.Project
  */
 object CsleContext {
     internal class Context(val project: Project?) {
-        val settings = CsleSettings.effective(project)
-        val source by lazy {
-            CsleGlyphs.fromLabel(settings.resolvedInspect()) ?: CsleGlyphs.SIMPLIFIED
+        val options = InspectionOptions.capture(project)
+        val conversion by lazy {
+            CsleConversionCache.forProject(project).forSettings(options.source, options.target, options.dictionary)
         }
-        val conversion by lazy { CsleUtils.conversionFor(project) }
         val description by lazy {
-            CsleBundle.message("problem.description", settings.resolvedInspect(), settings.resolvedQuickFix())
+            CsleBundle.message("problem.description", options.inspect, options.quickFix)
         }
 
         inline fun <T> runWith(block: () -> T): T {
@@ -34,8 +32,8 @@ object CsleContext {
 
     private val current = ThreadLocal<Context?>()
 
-    internal fun settingsFor(project: Project?): CsleSettings? =
-        current.get()?.takeIf { it.project === project }?.settings
+    internal fun options(project: Project): InspectionOptions =
+        forProject(project)?.options ?: InspectionOptions.capture(project)
 
     internal fun forProject(project: Project?): Context? = current.get()?.takeIf { it.project === project }
 

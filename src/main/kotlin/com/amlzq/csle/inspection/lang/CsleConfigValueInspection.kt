@@ -2,7 +2,7 @@ package com.amlzq.csle.inspection.lang
 
 import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
-import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
 import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.ProblemDescriptor
@@ -22,7 +22,7 @@ abstract class CsleConfigValueInspection : CsleElementInspection() {
     override fun createVisitor(
         file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean, report: (ProblemDescriptor) -> Unit,
     ): PsiElementVisitor? {
-        if (!CsleSettings.effective().checkLiteralExpression) return null
+        if (!CsleContext.options(file.project).checkLiteralExpression) return null
         val virtualFile = CsleUtils.getRealVirtualFile(file) ?: return null
         if (!virtualFile.isInLocalFileSystem ||
             !ProjectRootManager.getInstance(file.project).fileIndex.isInContent(virtualFile)) return null

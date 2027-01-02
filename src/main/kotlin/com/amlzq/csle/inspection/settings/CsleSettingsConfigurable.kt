@@ -379,7 +379,7 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
         if (target == null) return CsleBundle.message("excluded.hint.none")
         return listOf(
             CsleBundle.message("excluded.label.part1"),
-            CsleBundle.message(excludedLabelPart2Key(target)),
+            CsleBundle.message(target.hintKey),
             CsleBundle.message("excluded.label.part3"),
         ).joinToString(" ")
     }
@@ -388,79 +388,25 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
         excludedHintLabel.text = excludedHintText(currentTarget)
     }
 
-    private fun excludedLabelPart2Key(target: ExcludedTarget): String {
-        return when (target) {
-            ExcludedTarget.JS_TS -> "excluded.label.part2.js_ts"
-            ExcludedTarget.JAVA -> "excluded.label.part2.java"
-            ExcludedTarget.KOTLIN -> "excluded.label.part2.kotlin"
-            ExcludedTarget.PYTHON -> "excluded.label.part2.python"
-            ExcludedTarget.PHP -> "excluded.label.part2.php"
-            ExcludedTarget.DART -> "excluded.label.part2.dart"
-            ExcludedTarget.HTML -> "excluded.label.part2.html"
-            ExcludedTarget.CSS -> "excluded.label.part2.css"
-            ExcludedTarget.XML -> "excluded.label.part2.xml"
-            ExcludedTarget.JSON -> "excluded.label.part2.json"
-            ExcludedTarget.YAML -> "excluded.label.part2.yaml"
-            ExcludedTarget.PROPERTIES -> "excluded.label.part2.properties"
-        }
-    }
-
-    private fun getExcludedFromState(target: ExcludedTarget): List<String> = excludedOf(active(), target)
-
-    private fun excludedOf(state: CsleSettings, target: ExcludedTarget): List<String> {
-        return when (target) {
-            ExcludedTarget.JS_TS -> state.excludedJs
-            ExcludedTarget.JAVA -> state.excludedJava
-            ExcludedTarget.KOTLIN -> state.excludedKotlin
-            ExcludedTarget.PYTHON -> state.excludedPython
-            ExcludedTarget.PHP -> state.excludedPhp
-            ExcludedTarget.DART -> state.excludedDart
-            ExcludedTarget.HTML -> state.excludedHtml
-            ExcludedTarget.CSS -> state.excludedCss
-            ExcludedTarget.XML -> state.excludedXml
-            ExcludedTarget.JSON -> state.excludedJson
-            ExcludedTarget.YAML -> state.excludedYaml
-            ExcludedTarget.PROPERTIES -> state.excludedProperties
-        }
-    }
-
-    private fun setExcludedToState(target: ExcludedTarget, list: List<String>) {
-        val state = active()
-        when (target) {
-            ExcludedTarget.JS_TS -> state.excludedJs = list
-            ExcludedTarget.JAVA -> state.excludedJava = list
-            ExcludedTarget.KOTLIN -> state.excludedKotlin = list
-            ExcludedTarget.PYTHON -> state.excludedPython = list
-            ExcludedTarget.PHP -> state.excludedPhp = list
-            ExcludedTarget.DART -> state.excludedDart = list
-            ExcludedTarget.HTML -> state.excludedHtml = list
-            ExcludedTarget.CSS -> state.excludedCss = list
-            ExcludedTarget.XML -> state.excludedXml = list
-            ExcludedTarget.JSON -> state.excludedJson = list
-            ExcludedTarget.YAML -> state.excludedYaml = list
-            ExcludedTarget.PROPERTIES -> state.excludedProperties = list
-        }
-    }
-
     /** 把输入框里的内容存进缓存；内容与已保存的设置不同时，记为“最近编辑的语言” */
     private fun saveCurrentTarget() {
         val target = currentTarget ?: return
         val items = excludedField.items
         excludedTextByTarget[target] = items
-        if (items != getExcludedFromState(target)) lastEditedTarget = target
+        if (items != target.read(active())) lastEditedTarget = target
     }
 
     /** 切换到指定语言（null 表示未选）：填充列表、更新说明；未选时输入框不可用 */
     private fun showTarget(target: ExcludedTarget?) {
         currentTarget = target
         excludedField.isEnabled = target != null
-        excludedField.items = if (target == null) emptyList() else excludedTextByTarget[target] ?: getExcludedFromState(target)
+        excludedField.items = if (target == null) emptyList() else excludedTextByTarget[target] ?: target.read(active())
         updateExcludedHintLabel()
     }
 
     private fun getExcludedItems(target: ExcludedTarget): List<String> {
         if (target == currentTarget) return excludedField.items
-        return excludedTextByTarget[target] ?: getExcludedFromState(target)
+        return excludedTextByTarget[target] ?: target.read(active())
     }
 
     override fun isModified(): Boolean {
@@ -471,7 +417,7 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
                 || inspect != state.resolvedInspect()
                 || quickFix != state.resolvedQuickFix()
                 || ExcludedTarget.entries.any { target ->
-            getExcludedFromState(target) != getExcludedItems(target)
+            target.read(state) != getExcludedItems(target)
         }
                 || literalExpressionCheckBox.isSelected != state.checkLiteralExpression
                 || docCommentsCheckBox.isSelected != state.checkDocComments
@@ -486,7 +432,7 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
         excludedField.commitPending()
         saveCurrentTarget()
         ExcludedTarget.entries.forEach { target ->
-            setExcludedToState(target, getExcludedItems(target))
+            target.write(state, getExcludedItems(target))
         }
         state.lastExcludedTarget = lastEditedTarget?.name ?: state.lastExcludedTarget
         state.checkLiteralExpression = literalExpressionCheckBox.isSelected
@@ -532,7 +478,7 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
         }
         excludedTextByTarget.clear()
         ExcludedTarget.entries.forEach { target ->
-            excludedTextByTarget[target] = excludedOf(source, target)
+            excludedTextByTarget[target] = target.read(source)
         }
         showTarget(last)
         literalExpressionCheckBox.isSelected = source.checkLiteralExpression
@@ -549,23 +495,6 @@ class CsleSettingsConfigurable(private val project: Project) : Configurable {
 internal enum class SettingsScheme(val labelKey: String, val groupKey: String) {
     PROJECT("scheme.project", "scheme.group.project"),
     IDE("scheme.ide", "scheme.group.ide");
-
-    override fun toString(): String = CsleBundle.message(labelKey)
-}
-
-private enum class ExcludedTarget(val labelKey: String) {
-    CSS("target.language.css"),
-    DART("target.language.dart"),
-    HTML("target.language.html"),
-    JAVA("target.language.java"),
-    JS_TS("target.language.js_ts"),
-    JSON("target.language.json"),
-    KOTLIN("target.language.kotlin"),
-    PHP("target.language.php"),
-    PROPERTIES("target.language.properties"),
-    PYTHON("target.language.python"),
-    XML("target.language.xml"),
-    YAML("target.language.yaml");
 
     override fun toString(): String = CsleBundle.message(labelKey)
 }

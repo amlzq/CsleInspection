@@ -59,18 +59,9 @@ class CsleSettings : PersistentStateComponent<CsleSettings> {
     override fun loadState(state: CsleSettings) {
         inspect = state.inspect
         quickFix = state.quickFix
-        excludedJs = if (state.excludedJs.isNotEmpty()) state.excludedJs else state.excluded
-        excludedJava = if (state.excludedJava.isNotEmpty()) state.excludedJava else state.excluded
-        excludedKotlin = if (state.excludedKotlin.isNotEmpty()) state.excludedKotlin else state.excluded
-        excludedPython = if (state.excludedPython.isNotEmpty()) state.excludedPython else state.excluded
-        excludedPhp = if (state.excludedPhp.isNotEmpty()) state.excludedPhp else state.excluded
-        excludedDart = if (state.excludedDart.isNotEmpty()) state.excludedDart else state.excluded
-        excludedHtml = if (state.excludedHtml.isNotEmpty()) state.excludedHtml else state.excluded
-        excludedCss = if (state.excludedCss.isNotEmpty()) state.excludedCss else state.excluded
-        excludedXml = if (state.excludedXml.isNotEmpty()) state.excludedXml else state.excluded
-        excludedJson = if (state.excludedJson.isNotEmpty()) state.excludedJson else state.excluded
-        excludedYaml = if (state.excludedYaml.isNotEmpty()) state.excludedYaml else state.excluded
-        excludedProperties = if (state.excludedProperties.isNotEmpty()) state.excludedProperties else state.excluded
+        for (target in ExcludedTarget.entries) {
+            target.write(this, target.read(state).ifEmpty { state.excluded })
+        }
         // 旧版通用规则只迁移一次，避免重启或复制方案后已清空的列表被重新填充。
         excluded = emptyList()
         lastExcludedTarget = state.lastExcludedTarget
@@ -105,7 +96,6 @@ class CsleSettings : PersistentStateComponent<CsleSettings> {
 
         /** 项目已启用项目方案时返回项目级设置，否则返回应用级设置；默认按当前检查所属的项目判断。 */
         fun effective(project: com.intellij.openapi.project.Project? = CsleContext.project()): CsleSettings {
-            CsleContext.settingsFor(project)?.let { return it }
             if (project == null || project.isDisposed || project.isDefault) return instance
             val projectSettings = project.service<CsleProjectSettings>()
             return if (projectSettings.enabled) projectSettings.scheme else instance

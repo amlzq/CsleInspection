@@ -1,5 +1,6 @@
 package com.amlzq.csle.inspection.scan
 
+import com.amlzq.csle.inspection.core.CsleConverter
 import com.amlzq.csle.inspection.settings.CsleSettings
 import com.amlzq.csle.inspection.util.CsleBundle
 import com.amlzq.csle.inspection.util.CsleUtils
@@ -32,7 +33,7 @@ class CsleAutoScanStartupActivity : ProjectActivity {
             if (settings.checkLiteralExpression || settings.checkDocComments) {
                 val source = CsleUtils.getInspectGlyphs(project)
                 val target = CsleUtils.getQuickFixGlyphs(project)
-                CsleUtils.convertBuiltIn("软件網路", source, target)
+                CsleConverter.convertBuiltIn("软件網路", source, target)
             }
         }
         if (!autoScan) return

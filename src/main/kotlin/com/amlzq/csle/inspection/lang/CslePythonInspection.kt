@@ -2,7 +2,8 @@ package com.amlzq.csle.inspection.lang
 
 import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
-import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.settings.ExcludedTarget
+import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
 import com.amlzq.csle.inspection.util.debugPrintln
 import com.intellij.codeInspection.InspectionManager
@@ -40,7 +41,7 @@ class CslePythonInspection : CsleElementInspection() {
         while (parent != null) {
             if (parent is PyCallExpression) {
                 val text = (parent.callee as? PyReferenceExpression)?.referencedName ?: break
-                for (functionName in CsleSettings.effective().excludedPython) {
+                for (functionName in CsleContext.options(element.project).excluded(ExcludedTarget.PYTHON)) {
                     if (functionName == text || text.contains(".$functionName")) {
                         debugPrintln("$text is on the exclusion list.")
                         return true
@@ -69,7 +70,7 @@ class CslePythonInspection : CsleElementInspection() {
         val project: Project = file.project
         if (!ProjectRootManager.getInstance(project).fileIndex.isInContent(virtualFile)) return null
 
-        val settings = CsleSettings.effective()
+        val settings = CsleContext.options(file.project)
         return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
                 debugPrintln("text=${element.text}")

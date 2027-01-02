@@ -2,7 +2,8 @@ package com.amlzq.csle.inspection.lang
 
 import com.amlzq.csle.inspection.CsleElementInspection
 import com.amlzq.csle.inspection.CsleLocalQuickFix
-import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.settings.ExcludedTarget
+import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
 import com.amlzq.csle.inspection.util.debugPrintln
 import com.intellij.codeInspection.InspectionManager
@@ -38,7 +39,7 @@ class CsleDartInspection : CsleElementInspection() {
         while (parent != null) {
             if (parent is DartCallExpression) {
                 val text = parent.expression!!.text
-                for (functionName in CsleSettings.effective().excludedDart) {
+                for (functionName in CsleContext.options(element.project).excluded(ExcludedTarget.DART)) {
                     if (functionName == text || text.contains(".$functionName")) {
                         debugPrintln("$text is on the exclusion list.")
                         return true
@@ -64,7 +65,7 @@ class CsleDartInspection : CsleElementInspection() {
         val project: Project = file.getProject()
         if (!ProjectRootManager.getInstance(project).fileIndex.isInContent(virtualFile)) return null
 
-        val settings = CsleSettings.effective()
+        val settings = CsleContext.options(file.project)
         return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
                 if (settings.checkDocComments && isDocComment(element)) {

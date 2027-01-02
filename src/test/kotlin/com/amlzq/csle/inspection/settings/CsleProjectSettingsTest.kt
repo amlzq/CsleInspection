@@ -29,6 +29,42 @@ class CsleProjectSettingsTest : CsleBasePlatformTest() {
         super.tearDown()
     }
 
+    fun testInspectionSnapshotSurvivesSettingsChangesBeforeFirstConversion() {
+        val scheme = projectSettings().scheme
+        projectSettings().enabled = true
+        scheme.inspect = CsleGlyphs.SIMPLIFIED.label
+        scheme.quickFix = CsleGlyphs.TAIWAN.label
+        scheme.customDictionaries["TAIWAN"] = "软件\t甲"
+        val rules = mutableListOf("ignore", "skip")
+        scheme.excludedJava = rules
+        val context = CsleContext.Context(project)
+
+        rules.clear()
+        scheme.customDictionaries["TAIWAN"] = "软件\t乙"
+        scheme.quickFix = CsleGlyphs.HONGKONG.label
+        scheme.checkLiteralExpression = false
+        context.runWith {
+            val options = CsleContext.options(project)
+            assertTrue(options.checkLiteralExpression)
+            assertEquals(setOf("ignore", "skip"), options.excluded(ExcludedTarget.JAVA))
+            assertEquals(CsleGlyphs.TAIWAN, CsleUtils.getQuickFixGlyphs())
+            assertEquals("甲", CsleUtils.getConvertedText("软件"))
+        }
+        CsleContext.with(project) {
+            assertFalse(CsleContext.options(project).checkLiteralExpression)
+            assertTrue(CsleContext.options(project).excluded(ExcludedTarget.JAVA).isEmpty())
+            assertEquals(CsleGlyphs.HONGKONG, CsleUtils.getQuickFixGlyphs())
+        }
+    }
+
+    fun testEveryExclusionTargetRoundTripsIndependently() {
+        val state = CsleSettings()
+        for (target in ExcludedTarget.entries) target.write(state, listOf(target.name))
+        val restored = CsleSettings()
+        restored.loadState(XmlSerializer.deserialize(XmlSerializer.serialize(state), CsleSettings::class.java))
+        for (target in ExcludedTarget.entries) assertEquals(listOf(target.name), target.read(restored))
+    }
+
     fun testIdeSchemeIsUsedByDefault() {
         assertFalse(projectSettings().enabled)
         assertSame(CsleSettings.instance, CsleSettings.effective(project))

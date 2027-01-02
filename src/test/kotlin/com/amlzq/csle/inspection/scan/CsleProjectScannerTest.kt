@@ -2,9 +2,11 @@ package com.amlzq.csle.inspection.scan
 
 import com.amlzq.csle.inspection.CsleBasePlatformTest
 import com.amlzq.csle.inspection.settings.CsleSettings
+import com.amlzq.csle.inspection.settings.InspectionOptions
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.util.ProgressIndicatorBase
 import com.intellij.testFramework.LightProjectDescriptor
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase
@@ -59,6 +61,21 @@ class CsleProjectScannerTest : CsleBasePlatformTest() {
         val item = result.items.single()
         assertEquals("\"软件\"", item.originalText)
         assertEquals(2, item.lineNumber)
+    }
+
+    fun testSettingsChangedAfterScanStartsOnlyAffectNextRound() {
+        myFixture.addFileToProject("a.json", """{"title":"软件"}""")
+        myFixture.addFileToProject("b.json", """{"title":"网络"}""")
+        val settings = CsleSettings.effective(project)
+        val scanner = CsleProjectScanner(project)
+        // 扫描器建立缓存键后开始上报进度，此时模拟用户修改规则。
+        val indicator = object : ProgressIndicator by ProgressIndicatorBase() {
+            override fun setIndeterminate(indeterminate: Boolean) {
+                if (!indeterminate) settings.excludedJson = listOf("title")
+            }
+        }
+        assertEquals(2, scanner.scan(indicator).items.size)
+        assertTrue(scanner.scan().items.isEmpty())
     }
 
     fun testScanRespectsExcludedMethod() {
@@ -137,12 +154,12 @@ class CsleProjectScannerTest : CsleBasePlatformTest() {
         val a = myFixture.addFileToProject("a.json", "[]")
         val b = myFixture.addFileToProject("b.json", "[]")
         val cache = CsleScanCache()
-        val first = cache.begin(project)
+        val first = cache.begin(InspectionOptions.capture(project))
         for (psi in listOf(a, b)) {
             first.inspect(psi.virtualFile, psi, setOf("one", "two")) { emptyList() }
         }
         cache.publish(first, project)
-        val second = cache.begin(project)
+        val second = cache.begin(InspectionOptions.capture(project))
         second.inspect(a.virtualFile, a, setOf("two", "one")) { error("工具顺序不应影响缓存") }
         second.inspect(b.virtualFile, b, setOf("one")) { emptyList() }
         assertEquals(mapOf("language" to 1, "hit" to 1), second.statistics())

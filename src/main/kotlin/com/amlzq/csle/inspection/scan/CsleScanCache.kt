@@ -1,7 +1,6 @@
 package com.amlzq.csle.inspection.scan
 
-import com.amlzq.csle.inspection.settings.CsleSettings
-import com.amlzq.csle.inspection.util.CsleUtils
+import com.amlzq.csle.inspection.settings.InspectionOptions
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
@@ -14,11 +13,10 @@ import java.util.concurrent.atomic.LongAdder
 /** 仅发布完整扫描的索引。弱引用不延长面板中描述符和 PSI 的生命周期。 */
 @Service(Service.Level.PROJECT)
 internal class CsleScanCache {
-    private class Snapshot(val key: SettingsKey, val entries: Map<VirtualFile, Entry>)
+    private class Snapshot(val key: InspectionOptions, val entries: Map<VirtualFile, Entry>)
     @Volatile private var previous: Snapshot? = null
 
-    fun begin(project: Project): Round {
-        val key = settingsKey(project)
+    fun begin(key: InspectionOptions): Round {
         val snapshot = previous
         return Round(key, snapshot?.takeIf { it.key == key }?.entries.orEmpty(),
             when {
@@ -29,34 +27,14 @@ internal class CsleScanCache {
     }
 
     fun publish(round: Round, project: Project) {
-        if (round.key == settingsKey(project)) {
+        if (round.key == InspectionOptions.capture(project)) {
             previous = Snapshot(round.key, round.entries)
         } else {
             round.record("settingsChangedDuringScan")
         }
     }
 
-    data class SettingsKey(
-        val source: String,
-        val target: String,
-        val literals: Boolean,
-        val comments: Boolean,
-        val dictionary: String,
-        val exclusions: List<Set<String>>,
-    )
-
-    private fun settingsKey(project: Project) = with(CsleSettings.effective(project)) {
-        SettingsKey(
-            resolvedInspect(), resolvedQuickFix(), checkLiteralExpression, checkDocComments,
-            customDictionaryFor(CsleUtils.getQuickFixGlyphs(project)),
-            listOf(
-                excludedJava, excludedKotlin, excludedJs, excludedPhp, excludedPython, excludedDart,
-                excludedHtml, excludedCss, excludedXml, excludedJson, excludedYaml, excludedProperties,
-            ).map { it.toSet() },
-        )
-    }
-
-    class Round(val key: SettingsKey, private val old: Map<VirtualFile, Entry>, private val missing: String) {
+    class Round(val key: InspectionOptions, private val old: Map<VirtualFile, Entry>, private val missing: String) {
         val entries = HashMap<VirtualFile, Entry>()
         private var referenceCount = 0
         private val counts = ConcurrentHashMap<String, LongAdder>()
