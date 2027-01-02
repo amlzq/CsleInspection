@@ -31,7 +31,7 @@ abstract class CsleConfigValueInspection : CsleElementInspection() {
             override fun visitElement(element: PsiElement) {
                 val value = valueOf(element) ?: return
                 val text = value.text
-                if (!containsChinese(text) || inExcludedCallExpression(value) || getConvertedText(text) == text) return
+                if (!hasConvertibleChinese(text) || inExcludedCallExpression(value)) return
                 report(manager.createCsleDescriptor(
                     value, CsleUtils.problemDescription(), ConfigValueFix(),
                     ProblemHighlightType.LIKE_UNKNOWN_SYMBOL, isOnTheFly,

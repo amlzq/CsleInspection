@@ -1,8 +1,8 @@
 package com.amlzq.csle.inspection.scan
 
 import com.amlzq.csle.inspection.CsleLocalInspectionTool
+import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.util.CsleContext
-import com.amlzq.csle.inspection.util.CsleUtils
 import com.intellij.codeInsight.daemon.HighlightDisplayKey
 import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.LocalInspectionEP
@@ -180,7 +180,10 @@ class CsleProjectScanner(private val project: Project) {
             for (descriptor in problems) {
                 ProgressManager.checkCanceled()
                 val element = descriptor.psiElement ?: continue
-                val text = element.text
+                // 同一标记元素可有多个高亮范围，但修复会一次写回整个元素。
+                if (found.lastOrNull()?.descriptor?.psiElement === element) continue
+                val fix = descriptor.fixes?.filterIsInstance<CsleLocalQuickFix>()?.firstOrNull() ?: continue
+                val finding = fix.finding(element) ?: continue
                 val start = element.textRange.startOffset
                 found.add(
                     ScanResultItem(
@@ -188,8 +191,7 @@ class CsleProjectScanner(private val project: Project) {
                         language = entry.language.displayName,
                         lineNumber = document?.getLineNumber(start)?.plus(1) ?: 0,
                         startOffset = start,
-                        originalText = text,
-                        convertedText = CsleUtils.getConvertedText(text, project),
+                        finding = finding,
                         descriptor = descriptor,
                     )
                 )

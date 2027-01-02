@@ -93,28 +93,7 @@ class CsleCSSInspection : CsleElementInspection() {
     ): ProblemDescriptor? {
         if (inExcludedCallExpression(element)) return null
 
-        val text = element.text
-        if (isAscii(text)) return null
-
-        debugPrintln("visit CSS text=$text")
-
-        val innerText = text.removeSurrounding("\"").removeSurrounding("'")
-
-        // 清理符号
-        val cleanText = cleanPattern.matcher(innerText).replaceAll("")
-        if (!containsChinese(cleanText)) {
-            debugPrintln("containsChinese=false")
-            return null
-        }
-
-        val cleanConverted = getConvertedText(cleanText)
-        if (cleanText == cleanConverted) {
-            debugPrintln("converted=true")
-            return null
-        }
-
-        val converted = getConvertedText(text)
-        if (text == converted) return null
+        if (!hasConvertibleChinese(element.text)) return null
 
         // 创建问题描述，显示黄色波浪线
         return manager.createCsleDescriptor(

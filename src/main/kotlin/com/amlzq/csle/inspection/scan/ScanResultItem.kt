@@ -1,5 +1,6 @@
 package com.amlzq.csle.inspection.scan
 
+import com.amlzq.csle.inspection.core.CsleFinding
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.vfs.VirtualFile
@@ -9,15 +10,17 @@ import com.intellij.openapi.vfs.VirtualFile
  *
  * [descriptor] 内含对应语言的快速修复，批量接受时直接复用。
  */
-class ScanResultItem(
+class ScanResultItem internal constructor(
     val file: VirtualFile,
     val language: String,
     val lineNumber: Int,
     val startOffset: Int,
-    val originalText: String,
-    val convertedText: String,
+    internal val finding: CsleFinding,
     val descriptor: ProblemDescriptor,
-)
+) {
+    val originalText get() = finding.originalText
+    val convertedText get() = finding.convertedText
+}
 
 /**
  * 一次扫描的汇总。

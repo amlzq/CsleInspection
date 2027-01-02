@@ -65,15 +65,7 @@ class CsleKotlinInspection : CsleElementInspection() {
         return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
                 if (settings.checkDocComments && element is KDoc) {
-                    val text = element.text
-                    if (!containsChinese(text)) {
-                        return
-                    }
-
-                    val converted = getConvertedText(text)
-                    if (text == converted) {
-                        return
-                    }
+                    if (!hasConvertibleChinese(element.text)) return
 
                     report(
                         manager.createCsleDescriptor(
@@ -97,30 +89,8 @@ class CsleKotlinInspection : CsleElementInspection() {
                     return
                 }
 
-                var text: String = element.text
-                if (isAscii(text)) return
-                debugPrintln("visit text=$text")
+                if (element.entries.none { it is KtLiteralStringTemplateEntry && hasConvertibleChinese(it.text) }) return
 
-                // 去掉引号，获取实际内容
-                if (text.startsWith("\"") || text.startsWith("'")) {
-                    text = text.substring(1, text.length - 1)
-                }
-
-                // 去掉字母数字空格符号
-                text = cleanPattern.matcher(text).replaceAll("")
-                if (!containsChinese(text)) {
-                    debugPrintln("containsChinese=false")
-                    return
-                }
-
-                // 有inspect的字，但是转换后是同一个字，也就是简繁共用字的情况，比如：“坪”
-                val converted = getConvertedText(text)
-                if (text == converted) {
-                    debugPrintln("converted=true")
-                    return
-                }
-
-                // 创建问题描述，显示黄色波浪线
                 report(
                     manager.createCsleDescriptor(
                         element,
@@ -136,28 +106,24 @@ class CsleKotlinInspection : CsleElementInspection() {
 }
 
 class KotlinLiteralExpressionQuickFix : CsleLocalQuickFix() {
+    internal override fun preview(element: PsiElement): String {
+        if (element !is KtStringTemplateExpression) return element.text
+        // 只替换文字片段，保留插值、转义、引号及未完成的模板。
+        val result = StringBuilder(element.text)
+        for (entry in element.entries.reversed()) {
+            if (entry !is KtLiteralStringTemplateEntry) continue
+            val start = entry.startOffsetInParent
+            result.replace(start, start + entry.textLength, getConvertedText(entry.text))
+        }
+        return result.toString()
+    }
+
     override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
-        // 使用 WriteCommandAction 确保写操作发生在正确的上下文中
+        val element = descriptor.psiElement as? KtStringTemplateExpression ?: return
+        val replacement = preview(element)
+        if (replacement == element.text) return
         WriteCommandAction.runWriteCommandAction(project) {
-            // 将新字形的字符串应用到代码中
-            val element = descriptor.psiElement
-            if (element is KtStringTemplateExpression) {
-                // 处理 Kotlin 字符串
-                val isRaw = element.text.startsWith("\"\"\"")
-                val entries = element.entries
-                val newText = buildString {
-                    if (isRaw) append("\"\"\"") else append("\"")
-                    entries.forEach { entry ->
-                        when (entry) {
-                            is KtLiteralStringTemplateEntry -> append(getConvertedText(entry.text))
-                            else -> append(entry.text)
-                        }
-                    }
-                    if (isRaw) append("\"\"\"") else append("\"")
-                }
-                val newElement = KtPsiFactory(project).createExpression(newText)
-                element.replace(newElement)
-            }
+            element.replace(KtPsiFactory(project).createExpression(replacement))
         }
     }
 }

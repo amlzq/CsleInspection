@@ -74,18 +74,7 @@ class CsleJsonInspection : CsleElementInspection() {
                 if (element !is JsonStringLiteral) return
                 if (inExcludedCallExpression(element)) return
 
-                var text: String = element.text
-                if (isAscii(text)) return
-
-                if (text.length >= 2 && text.startsWith("\"") && text.endsWith("\"")) {
-                    text = text.substring(1, text.length - 1)
-                }
-
-                text = cleanPattern.matcher(text).replaceAll("")
-                if (!containsChinese(text)) return
-
-                val converted = getConvertedText(text)
-                if (text == converted) return
+                if (!hasConvertibleChinese(element.text)) return
 
                 report(
                     manager.createCsleDescriptor(

@@ -1,5 +1,6 @@
 package com.amlzq.csle.inspection
 
+import com.amlzq.csle.inspection.core.CsleInspectionEngine
 import com.amlzq.csle.inspection.settings.CsleGlyphs
 import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
@@ -56,9 +57,12 @@ abstract class CsleLocalInspectionTool : LocalInspectionTool() {
         }
     }
 
-    fun getConvertedText(text: String): String {
-        return CsleUtils.getConvertedText(text)
-    }
+    private val engine = CsleInspectionEngine(
+        containsSource = { containsChinese(cleanPattern.matcher(it).replaceAll("")) },
+        convert = { CsleUtils.getConvertedText(it) },
+    )
+
+    protected fun hasConvertibleChinese(text: String) = engine.inspect(text) != null
 
     /**
      * 创建问题描述：除了转换修复，再附带“添加到自定义词典”修复（原词为被标出的字符串内容）。

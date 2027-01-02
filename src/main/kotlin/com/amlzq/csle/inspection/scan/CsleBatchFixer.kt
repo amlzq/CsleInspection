@@ -2,8 +2,6 @@ package com.amlzq.csle.inspection.scan
 
 import com.amlzq.csle.inspection.CsleLocalQuickFix
 import com.amlzq.csle.inspection.util.CsleBundle
-import com.amlzq.csle.inspection.util.CsleUtils
-import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.CommandProcessor
 import com.intellij.openapi.fileEditor.FileDocumentManager
@@ -82,7 +80,7 @@ object CsleBatchFixer {
                     range.startOffset,
                     range.endOffset
                 ) != null ||
-                CsleUtils.getConvertedText(item.originalText, project) != item.convertedText
+                fix.finding(element) != item.finding
             ) return false
             limit = range.startOffset
         }
@@ -105,13 +103,19 @@ object CsleBatchFixer {
     private fun applyOne(project: Project, item: ScanResultItem): Boolean {
         val descriptor = item.descriptor
         val element = descriptor.psiElement ?: return false
-        // 扫描之后用户可能改过文件：元素失效或文本已变化时不动它
-        if (!element.isValid || element.text != item.originalText) return false
-
-        val fix = descriptor.fixes?.firstOrNull { it is CsleLocalQuickFix } as? LocalQuickFix ?: return false
+        if (!element.isValid || element.containingFile.virtualFile != item.file ||
+            element.text != item.originalText) return false
+        val document = FileDocumentManager.getInstance().getDocument(item.file) ?: return false
+        if (!document.isWritable || !PsiDocumentManager.getInstance(project).isCommitted(document)) return false
+        val range = element.textRange
+        if (document.getRangeGuard(range.startOffset, range.endOffset) != null) return false
+        val fix = descriptor.fixes?.filterIsInstance<CsleLocalQuickFix>()?.firstOrNull() ?: return false
         return try {
+            // 配置或词典在扫描后可能已更改；不能写入用户未预览的内容。
+            if (fix.finding(element) != item.finding) return false
+            val before = document.modificationStamp
             fix.applyFix(project, descriptor)
-            true
+            document.modificationStamp != before
         } catch (e: ProcessCanceledException) {
             throw e
         } catch (e: Exception) {

@@ -192,18 +192,6 @@ abstract class CsleMarkupInspection : CsleLocalInspectionTool() {
         return problems.toTypedArray()
     }
 
-    private fun hasConvertibleChinese(original: String): Boolean {
-        if (isAscii(original)) return false
-        val cleaned = cleanPattern.matcher(original).replaceAll("")
-        if (!containsChinese(cleaned)) return false
-
-        val cleanedConverted = getConvertedText(cleaned)
-        if (cleaned == cleanedConverted) return false
-
-        val converted = getConvertedText(original)
-        return converted != original
-    }
-
     /**
      * 计算 XmlText 中不含注释子节点的文本范围（相对于元素的 TextRange）。
      *
@@ -245,36 +233,37 @@ class XmlAttributeValueQuickFix : CsleLocalQuickFix() {
 }
 
 class XmlTextQuickFix : CsleLocalQuickFix() {
-    override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
-        val element = descriptor.psiElement as? XmlText ?: return
-        val original = element.value
-        val converted = getConvertedText(original)
-        if (original == converted) return
-
-        WriteCommandAction.runWriteCommandAction(project) {
-            val comments = element.children.filterIsInstance<XmlComment>()
-            val newText = if (comments.isEmpty()) {
-                // 纯文本节点：converted 是解码后的文本（不含 CDATA），写回时只需转义
-                escapeForHtmlDummy(converted)
-            } else {
-                // HTML 中注释是 XmlText 的子节点：拼回"转换后的文本 + 原注释"
-                val fullText = element.text
-                buildString {
-                    var cursor = 0
-                    for (comment in comments) {
-                        val start = comment.startOffsetInParent
-                        if (start > cursor) {
-                            append(escapeForHtmlDummy(getConvertedText(fullText.substring(cursor, start))))
-                        }
-                        append(comment.text)
-                        cursor = start + comment.textLength
+    internal override fun preview(element: PsiElement): String {
+        if (element !is XmlText) return element.text
+        val comments = element.children.filterIsInstance<XmlComment>()
+        return if (comments.isEmpty()) {
+            // 纯文本节点：value 是解码后的文本（不含 CDATA），写回时只需转义
+            escapeForHtmlDummy(getConvertedText(element.value))
+        } else {
+            // HTML 中注释是 XmlText 的子节点：拼回"转换后的文本 + 原注释"
+            val fullText = element.text
+            buildString {
+                var cursor = 0
+                for (comment in comments) {
+                    val start = comment.startOffsetInParent
+                    if (start > cursor) {
+                        append(escapeForHtmlDummy(getConvertedText(fullText.substring(cursor, start))))
                     }
-                    if (cursor < fullText.length) {
-                        append(escapeForHtmlDummy(getConvertedText(fullText.substring(cursor))))
-                    }
+                    append(comment.text)
+                    cursor = start + comment.textLength
+                }
+                if (cursor < fullText.length) {
+                    append(escapeForHtmlDummy(getConvertedText(fullText.substring(cursor))))
                 }
             }
+        }
+    }
 
+    override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
+        val element = descriptor.psiElement as? XmlText ?: return
+        val newText = preview(element)
+        if (newText == element.text) return
+        WriteCommandAction.runWriteCommandAction(project) {
             // 按文本范围就地替换：用另一个文件的 XmlText 去 replace 会在注释后插入多余空格
             val document = PsiDocumentManager.getInstance(project).getDocument(element.containingFile)
                 ?: return@runWriteCommandAction

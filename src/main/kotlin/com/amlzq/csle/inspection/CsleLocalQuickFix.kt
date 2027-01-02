@@ -1,9 +1,11 @@
 package com.amlzq.csle.inspection
 
+import com.amlzq.csle.inspection.core.CsleFinding
 import com.amlzq.csle.inspection.util.CsleContext
 import com.amlzq.csle.inspection.util.CsleUtils
 import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.openapi.project.Project
+import com.intellij.psi.PsiElement
 
 /**
  * 快速修复基类。
@@ -18,6 +20,12 @@ abstract class CsleLocalQuickFix : LocalQuickFix {
 
     /** 创建修复时所属的项目，用来按项目方案或 IDE 方案取转换目标 */
     private val project: Project? = CsleContext.project()
+
+    /** 扫描预览与执行前复核共用，特殊语法由语言适配器处理。 */
+    internal open fun preview(element: PsiElement): String = getConvertedText(element.text)
+
+    internal fun finding(element: PsiElement): CsleFinding? =
+        CsleFinding.changed(element.text, preview(element))
 
     override fun getName(): String {
         // 菜单里显示的是动作（“转换为中文（台湾）”），而不是问题描述

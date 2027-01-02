@@ -62,15 +62,7 @@ class CsleJavaInspection : CsleElementInspection() {
         return object : PsiElementVisitor() {
             override fun visitElement(@NotNull element: PsiElement) {
                 if (settings.checkDocComments && element is PsiDocComment) {
-                    val text = element.text
-                    if (!containsChinese(text)) {
-                        return
-                    }
-
-                    val converted = getConvertedText(text)
-                    if (text == converted) {
-                        return
-                    }
+                    if (!hasConvertibleChinese(element.text)) return
 
                     report(
                         manager.createCsleDescriptor(
@@ -94,31 +86,8 @@ class CsleJavaInspection : CsleElementInspection() {
                     return
                 }
 
-                var text: String = element.text
-                if (isAscii(text)) return
-                debugPrintln("visit text=$text")
+                if (!hasConvertibleChinese(element.text)) return
 
-                // 去掉引号，获取实际内容
-                if (text.startsWith("\"") || text.startsWith("'")) {
-                    text = text.substring(1, text.length - 1)
-                }
-
-                // 去掉字母数字空格符号
-                text = cleanPattern.matcher(text).replaceAll("")
-
-                if (!containsChinese(text)) {
-                    debugPrintln("containsChinese=false")
-                    return
-                }
-
-                // 有inspect的字，但是转换后是同一个字，也就是简繁共用字的情况，比如：“坪”
-                val converted = getConvertedText(text)
-                if (text == converted) {
-                    debugPrintln("converted=true")
-                    return
-                }
-
-                // 创建问题描述，显示黄色波浪线
                 report(
                     manager.createCsleDescriptor(
                         element,

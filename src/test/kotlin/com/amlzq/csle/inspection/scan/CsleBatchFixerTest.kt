@@ -1,7 +1,13 @@
 package com.amlzq.csle.inspection.scan
 
 import com.amlzq.csle.inspection.CsleBasePlatformTest
+import com.amlzq.csle.inspection.CsleLocalQuickFix
+import com.amlzq.csle.inspection.settings.CsleSettings
+import com.intellij.codeInspection.InspectionManager
+import com.intellij.codeInspection.ProblemDescriptor
+import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.openapi.command.undo.UndoManager
+import com.intellij.openapi.project.Project
 import com.intellij.testFramework.LightProjectDescriptor
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase
 
@@ -65,6 +71,63 @@ class CsleBatchFixerTest : CsleBasePlatformTest() {
         assertEquals(2, result.fixed)
         assertEquals(1, result.failed.size)
         assertTrue(doc.text.contains("别的"))
+    }
+
+    fun testChangedDictionaryInvalidatesSingleAndGroupedFixes() {
+        val psi = myFixture.addFileToProject("A.java", source)
+        val items = CsleProjectScanner(project).scan().items.filter { "软件" in it.originalText }
+        assertEquals(2, items.size)
+        val settings = CsleSettings.instance.state
+        val previous = settings.customDictionaries
+        try {
+            settings.customDictionaries = mutableMapOf("TAIWAN" to "软件\t甲")
+            for (selection in listOf(items.take(1), items)) {
+                val result = CsleBatchFixer.apply(project, selection)
+                assertEquals(0, result.fixed)
+                assertEquals(selection.size, result.failed.size)
+                assertEquals(source, psi.text)
+            }
+        } finally {
+            settings.customDictionaries = previous
+        }
+    }
+
+    fun testKotlinPreviewPreservesInterpolatedIdentifier() {
+        val psi = myFixture.addFileToProject("A.kt", "fun f(软件: String) = \"软件\$软件\"")
+        val item = CsleProjectScanner(project).scan().items.single()
+        assertEquals("\"軟體\$软件\"", item.convertedText)
+        assertEquals(1, CsleBatchFixer.apply(project, listOf(item)).fixed)
+        assertEquals("fun f(软件: String) = " + item.convertedText, psi.text)
+        assertTrue(CsleProjectScanner(project).scan().items.isEmpty())
+    }
+
+    fun testHtmlPreviewPreservesComment() {
+        val psi = myFixture.addFileToProject("A.html", "<p>软件<!-- 软件 -->网络</p>")
+        val items = CsleProjectScanner(project).scan().items
+        assertTrue(items.isNotEmpty())
+        assertFalse(items.any { "<!-- 軟體 -->" in it.convertedText })
+        assertEquals(items.size, CsleBatchFixer.apply(project, items).fixed)
+        assertEquals("<p>軟體<!-- 软件 -->網路</p>", psi.text)
+    }
+
+    fun testFixReturningWithoutWritingIsNotCounted() {
+        myFixture.addFileToProject("A.java", source)
+        val item = CsleProjectScanner(project).scan().items.first()
+        var invoked = false
+        val noOp = object : CsleLocalQuickFix() {
+            override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
+                invoked = true
+            }
+        }
+        val descriptor = InspectionManager.getInstance(project).createProblemDescriptor(
+            item.descriptor.psiElement!!, "test", true, arrayOf(noOp), ProblemHighlightType.LIKE_UNKNOWN_SYMBOL,
+        )
+        val pending = ScanResultItem(item.file, item.language, item.lineNumber, item.startOffset, item.finding, descriptor)
+        val result = CsleBatchFixer.apply(project, listOf(pending))
+        assertTrue(invoked)
+        assertEquals(0, result.fixed)
+        assertEquals(0, result.fixedFiles)
+        assertEquals(listOf(pending), result.failed)
     }
 
     fun testSingleUndoRevertsWholeBatch() {

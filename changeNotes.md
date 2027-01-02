@@ -1,5 +1,7 @@
 # Unreleased
 
+- **BUGFIX** Match dictionary entries against the original text. Scan previews preserve Kotlin interpolation and HTML comments. Batch fixes skip changed previews and count only applied edits.
+
 - **IMPROVEMENT** Warm up built-in conversion in the background and limit large cold scans to two workers. Reordering exclusion rules or editing an inactive dictionary no longer invalidates the scan cache.
 
 - **IMPROVEMENT** Let the editor schedule element checks for source and configuration files. Repeat scans reuse unchanged results. Large result trees load matches when expanded, and compatible batch edits commit once per file.
