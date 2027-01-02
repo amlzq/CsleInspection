@@ -1,22 +1,23 @@
-# Unreleased
+# 1.0.0
 
-- **BUGFIX** JSON and JSONC inspections now skip keys and only convert string values. Existing exclusions by field name or path still apply.
+- **FEATURE** The editor and Inspect All Files now check and convert string values in YAML and Properties files. Keys and comments stay unchanged. You can exclude YAML values by key or dotted path and Properties values by full key.
 
-- **IMPROVEMENT** Project scans use one set of inspection settings across all files, even if you edit the settings during a scan.
+- **IMPROVEMENT** Editor inspections avoid repeated text checks and reuse recent conversions and custom dictionaries within each project.
+- **IMPROVEMENT** Project scans skip unsupported files, process large projects in parallel on the first scan and reuse unchanged results on subsequent scans. Cancellation is more responsive.
+- **IMPROVEMENT** Each scan uses the same settings for all files, even if you edit them during the scan. Reordering exclusion rules or editing an inactive dictionary no longer invalidates cached results.
+- **IMPROVEMENT** Large result sets open with file groups collapsed and load matches as you expand each group. Batch fixes are more responsive.
+- **IMPROVEMENT** Scan results show paths relative to the project root. For files outside the project, only the file name appears.
+- **IMPROVEMENT** Automatic project scans start five seconds after indexing finishes.
+- **IMPROVEMENT** Custom dictionary search waits until you pause typing before updating results.
+- **IMPROVEMENT** The plugin icon has a new design for light and dark themes.
+- **IMPROVEMENT** The plugin now uses supported IntelliJ Platform APIs for scan result selection and keyboard focus in dictionary settings.
 
-- **BUGFIX** Match dictionary entries against the original text. Scan previews preserve Kotlin interpolation and HTML comments. Batch fixes skip changed previews and count only applied edits.
-
-- **IMPROVEMENT** Warm up built-in conversion in the background and limit large cold scans to two workers. Reordering exclusion rules or editing an inactive dictionary no longer invalidates the scan cache.
-
-- **IMPROVEMENT** Let the editor schedule element checks for source and configuration files. Repeat scans reuse unchanged results. Large result trees load matches when expanded, and compatible batch edits commit once per file.
-- **IMPROVEMENT** Reuse short conversions and custom dictionaries per project. Project scans skip unsupported files, respond to cancellation during traversal and prepare sorted results in the background. The panel tracks checked matches incrementally.
-- **IMPROVEMENT** Reduced repeated text checks and progress updates. Automatic scans wait five seconds after indexing. Scans with more than 500 matches open with file groups collapsed. Dictionary search waits until typing pauses.
-- **BUGFIX** Prevented inspections from looping on incomplete Java and Kotlin calls.
-- **IMPROVEMENT** Project inspection results show project-relative folders and hide absolute paths, including for files outside the project.
-- **BUGFIX** Clearing a language’s exclusion list after migrating legacy settings now persists across restarts and scheme copies.
-- **FEATURE** Inspect and convert YAML and Properties values in the editor and project scans. Exclude YAML keys or dotted paths and Properties keys.
-- **BUGFIX** Convert 乾杯, 乾燥, 乾淨, 乾洗, 餅乾 and 乾旱 to Simplified Chinese while preserving 乾隆 and 乾坤.
-- **IMPROVEMENT** Updated the plugin icon for light and dark themes.
+- **BUGFIX** JSON and JSONC inspections skip keys and convert only string values. Existing exclusions by field name or path still apply.
+- **BUGFIX** Inspections no longer loop on incomplete Java and Kotlin calls.
+- **BUGFIX** Custom dictionary entries now match the original text, preserving word boundaries.
+- **BUGFIX** Conversion to Simplified Chinese now handles phrases such as 乾杯 → 干杯, 乾燥 → 干燥 and 餅乾 → 饼干 while preserving 乾隆 and 乾坤.
+- **BUGFIX** Scan previews preserve Kotlin interpolation and HTML comments. Batch fixes skip outdated previews and count only applied edits.
+- **BUGFIX** After migration from legacy settings, cleared exclusion lists stay empty when you restart the IDE or copy a settings scheme.
 
 # 0.9.2
 
